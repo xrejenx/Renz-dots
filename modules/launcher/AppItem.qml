@@ -1,5 +1,4 @@
 import "root:/widgets"
-import "root:/services"
 import "root:/config"
 import Quickshell
 import Quickshell.Widgets
@@ -12,6 +11,7 @@ PaddedRect {
     required property Scope launcher
 
     implicitWidth: ListView.view.width
+    implicitHeight: LauncherConfig.sizes.itemHeight
     padding: [Appearance.padding.smaller, Appearance.padding.normal]
 
     StateLayer {
