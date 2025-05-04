@@ -8,8 +8,6 @@ Item {
     required property real contentHeight
     property bool shouldBeVisible
 
-    anchors.bottom: parent.bottom
-
     height: 0
     clip: true
 
