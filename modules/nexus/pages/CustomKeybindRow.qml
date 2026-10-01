@@ -36,6 +36,13 @@ ConnectedRect {
             Layout.fillWidth: true
             spacing: Tokens.spacing.medium
 
+            MaterialIcon {
+                text: "bolt"
+                color: Colours.palette.m3onSurfaceVariant
+                fontStyle: Tokens.font.icon.medium
+                fill: 1
+            }
+
             ComboEditor {
                 Layout.fillWidth: true
                 combo: root.combo
