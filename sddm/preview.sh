@@ -3,7 +3,7 @@
 #
 # builds a small stand-in for sddm-greeter (preview/, into the cache, once),
 # copies this checkout's theme somewhere throwaway, paints it from the palette
-# and wallpaper the shell is wearing (sync-sddm.sh), and opens it. nothing is
+# and wallpaper the shell is wearing (the shell's sync-sddm.sh), and opens it. nothing is
 # installed and nothing outside the cache and a temp dir is touched.
 #
 #   ./sddm/preview.sh                 1920x1080 window
@@ -44,7 +44,13 @@ cp -r "$HERE/cykler-caelestia" "$theme"
 
 # the shell's palette and wallpaper, as the installed theme would have them
 mkdir -p "$theme/users/$(id -un)"
-SDDM_THEME_DIR="$theme" "$HERE/sync-sddm.sh" >/dev/null || echo "preview: could not paint from the shell's palette; using the theme's own" >&2
+# sync-sddm.sh ships with the shell, which installs it next to its config
+SYNC="${CAELESTIA_SYNC_SDDM:-/etc/xdg/quickshell/caelestia/sddm/sync-sddm.sh}"
+if [[ -x $SYNC ]]; then
+    SDDM_THEME_DIR="$theme" "$SYNC" >/dev/null || echo "preview: could not paint from the shell's palette; using the theme's own" >&2
+else
+    echo "preview: $SYNC is not there (is the shell installed?); using the theme's own palette" >&2
+fi
 
 # the font the installed theme carries, if the system does not have it already
 font=$(ls "$HERE"/../assets/google-sans-flex/GoogleSansFlex*.ttf 2>/dev/null | head -1 || true)
