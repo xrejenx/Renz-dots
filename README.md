@@ -263,7 +263,7 @@ All configuration options are in `~/.config/caelestia/cli.json`.
         }
     },
     "dots": {
-        "url": "https://github.com/caelestia-dots/caelestia.git",
+        "url": "https://github.com/cykler-caelestia/dotfiles.git",
         "branch": "main"
     }
 }
