@@ -14,7 +14,8 @@
 
 namespace caelestia::dots {
 
-constexpr QStringView k_defaultSourceUrl = u"https://github.com/caelestia-dots/caelestia.git";
+// NOTE(fork): cykler-caelestia installs its own dotfiles by default
+constexpr QStringView k_defaultSourceUrl = u"https://github.com/cykler-caelestia/dotfiles.git";
 
 struct SourceSpec {
     QString url = k_defaultSourceUrl.toString();
