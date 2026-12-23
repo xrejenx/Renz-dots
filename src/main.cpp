@@ -38,10 +38,10 @@ QString version() {
     for (const auto name : { k_libComp, k_shellComp, k_cliComp }) {
         if (components.contains(name)) {
             const auto comp = components.value(name);
-            const auto distributor = (comp.distributor.isEmpty() || comp.distributor == u"Unset"_s)
-                ? u"unknown"_s
-                : comp.distributor;
-            verStr += u"%1 %2 (revision %3, distributed by %4)\n"_s.arg(name, comp.version, comp.gitRevision, distributor);
+            const auto distributor =
+                (comp.distributor.isEmpty() || comp.distributor == u"Unset"_s) ? u"unknown"_s : comp.distributor;
+            verStr +=
+                u"%1 %2 (revision %3, distributed by %4)\n"_s.arg(name, comp.version, comp.gitRevision, distributor);
         } else {
             verStr += u"%1 (not installed)\n"_s.arg(name);
         }
