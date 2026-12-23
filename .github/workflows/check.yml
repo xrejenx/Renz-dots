@@ -1,0 +1,28 @@
+name: Check plugins
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check every plugin.json
+        run: python3 check.py
+
+      - name: Check scripts
+        run: |
+          find . -name '*.sh' -print0 | xargs -0 -n1 bash -n
+          find . -name '*.py' -print0 | xargs -0 python3 -m py_compile
