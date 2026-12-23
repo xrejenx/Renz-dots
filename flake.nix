@@ -5,12 +5,12 @@
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
 
     caelestia-lib = {
-      url = "github:cykler-caelestia/lib";
+      url = "github:novae-dots/lib";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
     caelestia-shell = {
-      url = "github:cykler-caelestia/shell";
+      url = "github:novae-dots/shell";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.caelestia-cli.follows = "";
       inputs.caelestia-lib.follows = "caelestia-lib";

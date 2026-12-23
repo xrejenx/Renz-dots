@@ -1,6 +1,6 @@
 # caelestia-cli
 
-The official CLI for Caelestia.
+The CLI for Novae, a fork of Caelestia.
 
 <details><summary id="dependencies">External dependencies</summary>
 
@@ -219,7 +219,7 @@ All configuration options are in `~/.config/caelestia/cli.json`.
         }
     },
     "dots": {
-        "url": "https://github.com/cykler-caelestia/dotfiles.git",
+        "url": "https://github.com/novae-dots/dotfiles.git",
         "branch": "main"
     }
 }
