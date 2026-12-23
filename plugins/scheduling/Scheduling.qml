@@ -80,7 +80,7 @@ Singleton {
             whenChecked = then;
     }
 
-    // pkexec puts up the shell's own polkit prompt; a cancelled prompt exits non-zero and is not
+    // Pkexec puts up the shell's own polkit prompt; a cancelled prompt exits non-zero and is not
     // worth an error banner, so it falls back to a plain refresh
     function run(args: list<string>, done: var): void {
         if (busy)
