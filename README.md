@@ -6,6 +6,23 @@ Add-ons for [novae-dots/shell](https://github.com/novae-dots/shell) that live ou
 
 </div>
 
+Browse and install them in *Nexus → Plugins*. Removing one keeps its settings.
+
+| Plugin | What it does |
+|---|---|
+| [Let it snow](plugins/snow) | Snow that falls over the wallpaper and settles on the widgets |
+| [Christmas lights](plugins/lights) | A string of lights around the screen and the settings window |
+| [Drag select](plugins/dragselect) | A selection box to draw across the bare wallpaper |
+| [GPU mode switching](plugins/supergfxctl) | Graphics modes through `supergfxctl`, from the launcher |
+| [Shell priority fix](plugins/scheduling) | Stops ananicy treating the shell as a background daemon |
+| [Desktop portals (Wormhole)](plugins/wormhole) | File, screen sharing and permission dialogs that match the shell |
+| [Login screen](plugins/loginscreen) | Installs the login screen below and keeps it up to date |
+
+## Make your own
+
+Copy [`template`](template) and follow [CONTRIBUTING.md](CONTRIBUTING.md). It runs from a folder on your
+own machine, and a pull request puts it in the store.
+
 ## Login screen (`sddm/`)
 
 An SDDM theme in the shell's colours, with Wi-Fi, battery and a power menu. The shell keeps it in
