@@ -14,8 +14,8 @@
 
 namespace caelestia::dots {
 
-// NOTE(fork): cykler-caelestia installs its own dotfiles by default
-constexpr QStringView k_defaultSourceUrl = u"https://github.com/cykler-caelestia/dotfiles.git";
+// NOTE(fork): novae installs its own dotfiles by default
+constexpr QStringView k_defaultSourceUrl = u"https://github.com/novae-dots/dotfiles.git";
 
 struct SourceSpec {
     QString url = k_defaultSourceUrl.toString();

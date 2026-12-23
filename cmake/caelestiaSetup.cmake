@@ -24,7 +24,7 @@ macro(caelestia_setup)
         set(caelestia_component "${ARGV0}")
     endif()
 
-    set(DISTRIBUTOR "cykler-caelestia" CACHE STRING "Name of the party distributing this build")
+    set(DISTRIBUTOR "novae" CACHE STRING "Name of the party distributing this build")
 
     if(NOT DEFINED GIT_REVISION)
         execute_process(COMMAND git rev-parse HEAD
