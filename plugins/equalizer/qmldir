@@ -1,0 +1,3 @@
+singleton Equalizer 1.0 Equalizer.qml
+singleton EasyEffects 1.0 EasyEffects.qml
+singleton EqualizerSettings 1.0 EqualizerSettings.qml

@@ -1,0 +1,21 @@
+{
+    "id": "screentime",
+    "api": 2,
+    "name": "Screen time",
+    "author": "novae",
+    "icon": "hourglass",
+    "tint": "#ffcc80",
+    "category": "tools",
+    "summary": "See how long you spend in each app and on each website",
+    "description": "Records the time you spend in each app, and in a Firefox-based browser on each website, and what each app costs the battery. A Screen time page in settings breaks it down by hour, day and week, and by app, website or category.",
+    "features": [
+        "Time per app and website",
+        "Hour, day and week views",
+        "Battery use per app"
+    ],
+    "usage": "Recording starts as soon as it is installed, and a Screen time page shows in settings under Devices. Removing it stops recording; what was recorded is kept.",
+    "service": "Service.qml",
+    "provides": {
+        "page": "Page.qml"
+    }
+}
