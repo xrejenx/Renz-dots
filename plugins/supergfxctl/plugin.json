@@ -1,0 +1,19 @@
+{
+    "id": "supergfxctl",
+    "api": 1,
+    "name": "GPU mode switching",
+    "author": "novae",
+    "icon": "memory",
+    "tint": "#a5d6a7",
+    "category": "system",
+    "summary": "Switch graphics modes with supergfxctl from the launcher",
+    "description": "Adds a gpu action to the launcher that switches between integrated, hybrid and dedicated graphics through supergfxctl. Only useful on laptops that have it, which is mostly ASUS ones.",
+    "features": [
+        "Launcher action",
+        "Needs supergfxctl"
+    ],
+    "usage": "Type the launcher's action prefix followed by gpu to switch graphics modes.",
+    "provides": {
+        "launcher": "Launcher.qml"
+    }
+}
