@@ -1,12 +1,12 @@
 [SddmGreeterTheme]
-Name=cykler-caelestia
+Name=novae
 Description=The shell's lock screen, as the login screen
 Author=cykler01
 Copyright=GPL-3.0
 License=GPL-3.0
 Type=sddm-theme
 Version=1.0
-Website=https://github.com/cykler-caelestia/plugins
+Website=https://github.com/novae-dots/plugins
 Screenshot=
 MainScript=Main.qml
 ConfigFile=theme.conf

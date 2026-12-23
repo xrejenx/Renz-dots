@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # install-theme.sh [dest] [--fingerprint | --no-fingerprint] [--no-network]
-# [--current] — installs cykler-caelestia's sddm theme. needs root: install.sh
+# [--current] — installs novae's sddm theme. needs root: install.sh
 # runs it through sudo, and running it by hand updates the theme alone.
 # --fingerprint lets the login screen take a fingerprint (two lines in
 # /etc/pam.d/sddm), --no-fingerprint takes them out; without either, pam is
@@ -14,7 +14,7 @@
 set -euo pipefail
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DEST=/usr/share/sddm/themes/cykler-caelestia
+DEST=/usr/share/sddm/themes/novae
 FINGER=""
 NETWORK=on
 CURRENT=0
@@ -36,8 +36,26 @@ if [[ $EUID -ne 0 ]]; then
     exit 1
 fi
 
+# NOTE(fork): the theme was called cykler-caelestia before the project was renamed. An install
+# under that name is carried over: what it was set to is kept, and its files go once this one
+# is in place
+OLD_THEME="$(dirname "$DEST")/cykler-caelestia"
+OLD_THEME_CONF="$SDDM_CONF_D/zz-cykler-caelestia.conf"
+OLD_FP_BEGIN="# >>> cykler-caelestia: fingerprint login"
+OLD_FP_END="# <<< cykler-caelestia: fingerprint login"
+MIGRATE=0
+if [[ $(basename "$DEST") == novae ]]; then
+    MIGRATE=1
+    if grep -qs '^[[:space:]]*Current=cykler-caelestia[[:space:]]*$' "$OLD_THEME_CONF"; then
+        CURRENT=1
+    fi
+    if [[ -z $FINGER ]] && grep -qs "^$OLD_FP_BEGIN" "$PAM_SDDM"; then
+        FINGER=on
+    fi
+fi
+
 install -d -m755 "$DEST"
-cp -r "$SRC/sddm/cykler-caelestia/." "$DEST/"
+cp -r "$SRC/sddm/novae/." "$DEST/"
 
 # the greeter runs as its own user, so the font it draws in rides along with
 # the theme rather than in anyone's home
@@ -60,7 +78,7 @@ GREETER_CONF="$SDDM_CONF_D/caelestia-greeter.conf"
 if ! grep -qs '^[[:space:]]*GreeterEnvironment=.' /etc/sddm.conf $(ls "$SDDM_CONF_D"/*.conf 2>/dev/null | grep -vx "$GREETER_CONF"); then
     install -d -m755 "$SDDM_CONF_D"
     printf '%s\n' \
-        "# written by cykler-caelestia's install-theme.sh: the greeter decodes the live" \
+        "# written by novae's install-theme.sh: the greeter decodes the live" \
         "# wallpaper in software rather than waking every GPU to look for a decoder," \
         "# and reads the battery and the network state for its chips" \
         "[General]" \
@@ -71,6 +89,9 @@ fi
 
 if [[ -L "$DEST/users" || ( -e "$DEST/users" && ! -d "$DEST/users" ) ]]; then
     rm -f "$DEST/users"
+fi
+if [[ $MIGRATE == 1 && ! -e $DEST/users && -d $OLD_THEME/users && ! -L $OLD_THEME/users ]]; then
+    cp -a "$OLD_THEME/users" "$DEST/users"
 fi
 install -d "$DEST/users"
 chown root:root "$DEST/users"
@@ -97,8 +118,8 @@ done
 # reader and ends at pam_deny so faillock never counts it. marked, so it comes out again
 FP_HELPER="$DEST/pam-empty-password"
 install -Dm755 "$SRC/sddm/pam-empty-password" "$FP_HELPER"
-FP_BEGIN="# >>> cykler-caelestia: fingerprint login"
-FP_END="# <<< cykler-caelestia: fingerprint login"
+FP_BEGIN="# >>> novae: fingerprint login"
+FP_END="# <<< novae: fingerprint login"
 pam_module() {
     local d
     for d in /usr/lib/security /usr/lib64/security /lib/security /lib/x86_64-linux-gnu/security; do
@@ -107,12 +128,14 @@ pam_module() {
     return 1
 }
 if [[ $FINGER == off && -f "$PAM_SDDM" ]]; then
+    sed -i "/^$OLD_FP_BEGIN/,/^$OLD_FP_END/d" "$PAM_SDDM"
     sed -i "/^$FP_BEGIN/,/^$FP_END/d" "$PAM_SDDM"
 elif [[ $FINGER == on && -f "$PAM_SDDM" ]]; then
     if ! pam_module pam_fprintd.so; then
         echo "install-theme.sh: pam_fprintd.so is not installed (fprintd), leaving $PAM_SDDM alone" >&2
     else
         [[ -e "$PAM_SDDM.caelestia-backup" ]] || cp -p "$PAM_SDDM" "$PAM_SDDM.caelestia-backup"
+        sed -i "/^$OLD_FP_BEGIN/,/^$OLD_FP_END/d" "$PAM_SDDM"
         sed -i "/^$FP_BEGIN/,/^$FP_END/d" "$PAM_SDDM"
         awk -v begin="$FP_BEGIN" -v end="$FP_END" -v helper="$FP_HELPER" '
             !done && /^[[:space:]]*-?auth[[:space:]]/ {
@@ -154,9 +177,9 @@ else
     if command -v systemctl >/dev/null; then
         install -d -m755 "$(dirname "$NET_UNIT")"
         printf '%s\n' \
-            "# written by cykler-caelestia's install-theme.sh" \
+            "# written by novae's install-theme.sh" \
             "[Unit]" \
-            "Description=Wi-Fi name and signal for the cykler-caelestia login screen" \
+            "Description=Wi-Fi name and signal for the novae login screen" \
             "ConditionPathExists=$NET_PROBE" \
             "" \
             "[Service]" \
@@ -167,7 +190,7 @@ else
             "ExecStart=$NET_PROBE /run/caelestia-sddm/net.conf" \
             > "$NET_UNIT"
         printf '%s\n' \
-            "# written by cykler-caelestia's install-theme.sh" \
+            "# written by novae's install-theme.sh" \
             "[Unit]" \
             "Description=Keep the login screen's wi-fi chip current" \
             "" \
@@ -204,14 +227,17 @@ printf '\n# set by install-theme.sh: whether /etc/pam.d/sddm takes a fingerprint
 if [[ $CURRENT -eq 1 ]]; then
     name=$(basename "$DEST")
     install -d -m755 "$SDDM_CONF_D"
-    THEME_CONF="$SDDM_CONF_D/zz-cykler-caelestia.conf"
+    THEME_CONF="$SDDM_CONF_D/zz-novae.conf"
     printf '%s\n' \
-        "# written by cykler-caelestia's install-theme.sh. named to sort last:" \
+        "# written by novae's install-theme.sh. named to sort last:" \
         "# sddm lets the last conf.d file to set Current win" \
         "[Theme]" \
         "Current=$name" \
         > "$THEME_CONF"
     chmod 644 "$THEME_CONF"
+    if [[ $MIGRATE == 1 ]]; then
+        rm -f "$OLD_THEME_CONF"
+    fi
 
     # anything else still naming a theme is worth saying out loud rather than
     # leaving someone to wonder why the greeter did not change
@@ -220,6 +246,14 @@ if [[ $CURRENT -eq 1 ]]; then
         echo "install-theme.sh: these also set a theme, and this one now outranks them:" >&2
         printf '  %s\n' $others >&2
     fi
+fi
+
+# the old copy goes only when it is ours and nothing still points at it
+if [[ $MIGRATE == 1 && ! -L $OLD_THEME ]] && grep -qs '^Name=cykler-caelestia$' "$OLD_THEME/metadata.desktop" \
+    && ! grep -qsF "$OLD_THEME/" "$PAM_SDDM" \
+    && ! grep -qs '^[[:space:]]*Current=cykler-caelestia[[:space:]]*$' /etc/sddm.conf "$SDDM_CONF_D"/*.conf; then
+    rm -rf "$OLD_THEME"
+    echo "install-theme.sh: replaced the theme's old copy at $OLD_THEME"
 fi
 
 echo "install-theme.sh: installed to $DEST"

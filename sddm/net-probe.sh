@@ -80,7 +80,7 @@ install -d -m755 "$(dirname "$OUT")"
 TMP=$(mktemp "$OUT.XXXXXX")
 trap 'rm -f "$TMP"' EXIT
 {
-    echo "# written by cykler-caelestia's net-probe.sh for the login screen's chips"
+    echo "# written by novae's net-probe.sh for the login screen's chips"
     echo "iface=$iface"
     echo "state=$state"
     echo "ssid=$ssid"

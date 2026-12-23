@@ -38,8 +38,8 @@ fi
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-theme="$tmp/cykler-caelestia"
-cp -r "$HERE/cykler-caelestia" "$theme"
+theme="$tmp/novae"
+cp -r "$HERE/novae" "$theme"
 [[ $DEMO -eq 1 ]] && printf '\ndemo=true\n' >> "$theme/theme.conf"
 
 # the shell's palette and wallpaper, as the installed theme would have them
