@@ -9,7 +9,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 TEXT = ("name", "author", "icon", "tint", "category", "summary", "description")
 CATEGORIES = {"media", "tools", "system", "fun", "festive"}
-SLOTS = {"background", "desktop", "overlay", "frame", "settingsWindow", "festiveBanner", "launcher"}
+SLOTS = {"background", "desktop", "overlay", "frame", "settingsWindow", "festiveBanner", "launcher",
+         "action", "activity", "sidebar", "widget", "card", "panel", "page", "mediaPanel", "audio",
+         "batteries", "player"}
 KNOWN = {"id", "api", "features", "usage", "service", "settings", "provides", *TEXT}
 
 
