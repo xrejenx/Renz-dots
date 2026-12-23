@@ -1,0 +1,4 @@
+singleton Ai 1.0 Ai.qml
+singleton AiChat 1.0 AiChat.qml
+singleton AiSettings 1.0 AiSettings.qml
+AiItem 1.0 AiItem.qml

@@ -1,0 +1,22 @@
+{
+    "id": "ai",
+    "api": 2,
+    "name": "AI search & chat",
+    "author": "novae",
+    "icon": "auto_awesome",
+    "tint": "#80cbc4",
+    "category": "tools",
+    "summary": "Ask an AI from the launcher, or chat with it in the sidebar",
+    "description": "Adds an ai action to the launcher for quick questions, and a chat tab in the sidebar that keeps your conversations. Works with Gemini, OpenAI, Anthropic, Ollama and any OpenAI-compatible service.",
+    "features": [
+        "Launcher action",
+        "Sidebar chat tab",
+        "Needs an API key or Ollama"
+    ],
+    "usage": "Ask a question from the launcher with the AI action, or open the chat tab in the sidebar. Most providers need an API key, set below.",
+    "settings": "Settings.qml",
+    "provides": {
+        "launcher": "Launcher.qml",
+        "sidebar": "Sidebar.qml"
+    }
+}

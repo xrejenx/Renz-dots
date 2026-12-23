@@ -1,0 +1,23 @@
+{
+    "id": "builds",
+    "api": 2,
+    "name": "Build watcher",
+    "author": "novae",
+    "icon": "rocket_launch",
+    "tint": "#ffab91",
+    "category": "tools",
+    "summary": "Follow a GitHub repository's builds in the notch",
+    "description": "Shows a build in the notch while it runs, with the step it is on, and says whether it passed once every check on the commit is done. Follows GitHub Actions, and hosts like Cloudflare Pages, Vercel and Netlify through the checks they report. Adds a builds card to the desktop widgets too.",
+    "features": [
+        "Notch bubble",
+        "Desktop widget",
+        "Needs the GitHub CLI"
+    ],
+    "usage": "Sign in once with gh auth login, then add the repositories to follow below. Their builds show in the notch, and on the builds card if you add it to the desktop.",
+    "service": "Service.qml",
+    "settings": "Settings.qml",
+    "provides": {
+        "activity": "Activity.qml",
+        "widget": "Widget.qml"
+    }
+}
