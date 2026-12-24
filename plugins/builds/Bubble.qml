@@ -42,9 +42,6 @@ Item {
         return parts.join(Tr.trCtx(" · ", "separates status fields"));
     }
 
-    signal dismissed
-    signal activated
-
     Item {
         id: circle
 
@@ -93,7 +90,7 @@ Item {
         }
 
         TapHandler {
-            onTapped: root.activated()
+            onTapped: Builds.open(root.run)
         }
     }
 
@@ -154,7 +151,7 @@ Item {
                 type: IconButton.Text
                 padding: Tokens.padding.extraSmall / 2
                 font: Tokens.font.icon.small
-                onClicked: root.activated()
+                onClicked: Builds.open(root.run)
             }
 
             IconButton {
@@ -165,7 +162,7 @@ Item {
                 type: IconButton.Text
                 padding: Tokens.padding.extraSmall / 2
                 font: Tokens.font.icon.small
-                onClicked: root.dismissed()
+                onClicked: Builds.dismiss()
             }
         }
     }
