@@ -141,10 +141,12 @@ private slots:
     void currentSchemeRegeneratesUnsupportedMode() {
         writeFile(wallpaper::statePath(), m_blue.toUtf8());
         const auto seed = scheme::defaultScheme().result();
-        const auto json = scheme::toJson({ .name = u"dynamic-black"_s,
+        const auto json = scheme::toJson({
+            .name = u"dynamic-black"_s,
             .flavour = u"monochrome"_s,
             .mode = scheme::Mode::Light,
-            .colours = seed.colours });
+            .colours = seed.colours,
+        });
         writeFile(scheme::statePath(), QJsonDocument(json).toJson());
 
         bool ok = true;
