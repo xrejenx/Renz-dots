@@ -83,7 +83,7 @@ network_on() {
 other_dm() {
     have systemctl || return 0
     systemctl list-unit-files --type=service --no-legend 2>/dev/null |
-        awk '$1 ~ /^(gdm|lightdm|ly|greetd|lxdm|xdm)\.service$/ && $2 == "enabled" { sub(/\.service$/, "", $1); print $1; exit }'
+        awk '$1 ~ /^(gdm|lightdm|ly|greetd|lxdm|xdm|plasmalogin)\.service$/ && $2 == "enabled" { sub(/\.service$/, "", $1); print $1; exit }'
 }
 
 status() {
