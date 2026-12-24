@@ -414,6 +414,12 @@ private slots:
         QCOMPARE(black.term0, QColor(Qt::black));
     }
 
+    void blackUsesDarkWhenAskedForLight() {
+        const auto light = styleData(u"dynamic-black"_s, Mode::Light);
+        QCOMPARE(light.mode, Mode::Dark);
+        QCOMPARE(light.colours.onSurface, styleData(u"dynamic-black"_s, Mode::Dark).colours.onSurface);
+    }
+
     void forColourRejectsNonDynamicName() { QVERIFY(!Scheme::forColour(u"catppuccin"_s, k_sourceColour)); }
 
     void cacheKeyIncludesSchemeName() {

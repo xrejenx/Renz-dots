@@ -138,6 +138,23 @@ private slots:
         QVERIFY(data.colours.primary != seed.colours.primary);
     }
 
+    void currentSchemeRegeneratesUnsupportedMode() {
+        writeFile(wallpaper::statePath(), m_blue.toUtf8());
+        const auto seed = scheme::defaultScheme().result();
+        const auto json = scheme::toJson({ .name = u"dynamic-black"_s,
+            .flavour = u"monochrome"_s,
+            .mode = scheme::Mode::Light,
+            .colours = seed.colours });
+        writeFile(scheme::statePath(), QJsonDocument(json).toJson());
+
+        bool ok = true;
+        const auto data = wallpaper::currentScheme(&ok).result();
+        QVERIFY(!ok);
+        QCOMPARE(data.name, u"dynamic-black"_s);
+        QCOMPARE(data.flavour, u"monochrome"_s);
+        QCOMPARE(data.mode, scheme::Mode::Dark);
+    }
+
     void currentSchemeFallsBackToDefaultWithoutIdentity() {
         bool ok = true;
         const auto data = wallpaper::currentScheme(&ok).result();

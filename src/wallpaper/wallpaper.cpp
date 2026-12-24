@@ -110,6 +110,12 @@ QFuture<scheme::SchemeData> resolveScheme(const QString& path, config::SmartSche
 
 QFuture<scheme::SchemeData> currentScheme(bool* ok) {
     auto state = scheme::loadState();
+    // The saved colours are used as they are, so ones for a mode the scheme does not have are made again
+    if (state && scheme::Scheme::dynamicNames().contains(state->name)) {
+        const auto flavour = scheme::Scheme::forColour(state->name, Qt::black)->flavour(state->flavour);
+        if (flavour && !flavour->modes().contains(state->mode))
+            state.reset();
+    }
     if (ok)
         *ok = state.has_value();
     if (state)

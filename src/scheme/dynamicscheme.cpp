@@ -143,6 +143,13 @@ QList<Mode> DynamicScheme::modes(const QString& flavour) const {
 }
 
 QFuture<SchemeData> DynamicScheme::load(const QString& flavour, Mode mode) const {
+    // A style only adjusts the modes it has: dynamic-black's surface over a light palette is black text on black
+    if (!modes(flavour).contains(mode)) {
+        qCWarning(lcScheme) << m_style.name << "has no" << modeName(mode) << "mode - using"
+                            << modeName(m_style.modes.front());
+        mode = m_style.modes.front();
+    }
+
     const auto variant = toVariant(flavour);
     const auto key = SchemeCache::keyFor(m_style.name, m_colour, variant, mode);
     return SchemeCache::instance().lookup(key).then(QtFuture::Launch::Async,
