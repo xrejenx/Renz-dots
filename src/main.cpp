@@ -6,6 +6,7 @@
 
 #include "app/app.hpp"
 #include "clipboard/clipboard.hpp"
+#include "common/plugins.hpp"
 #include "dots/dots.hpp"
 #include "emoji/emoji.hpp"
 #include "parser/node.hpp"
@@ -58,6 +59,11 @@ QString version() {
         else
             verStr += u"Quickshell (error: %1)\n"_s.arg(qsProc.errorString());
     }
+
+    QStringList plugins;
+    for (const auto& plugin : common::installedPlugins())
+        plugins << plugin.id + u' ' + (plugin.revision.isEmpty() ? u"(local)"_s : plugin.revision);
+    verStr += u"Plugins: %1\n"_s.arg(plugins.isEmpty() ? u"none"_s : plugins.join(u", "_s));
 
     // TODO: local shell info
 

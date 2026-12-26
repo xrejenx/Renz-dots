@@ -30,6 +30,7 @@ target_link_libraries(caelestia PRIVATE
     caelestia-parser
     caelestia-app
     caelestia-clipboard
+    caelestia-common
     caelestia-dots
     caelestia-emoji
     caelestia-record

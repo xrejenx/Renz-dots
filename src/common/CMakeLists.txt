@@ -5,6 +5,7 @@ add_library(caelestia-common STATIC
     future.hpp
     notify.cpp
     output.cpp
+    plugins.cpp
     target.hpp
 )
 add_include(caelestia-common)
