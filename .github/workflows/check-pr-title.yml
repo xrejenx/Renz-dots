@@ -11,8 +11,7 @@ on:
       - edited
       - synchronize
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: check-pr-title-${{ github.event.pull_request.number }}
@@ -21,6 +20,8 @@ concurrency:
 jobs:
   check-pr-title:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout scopes
