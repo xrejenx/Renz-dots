@@ -15,8 +15,9 @@ private:
     static QString dataDir() { return qEnvironmentVariable("XDG_DATA_HOME") + u"/caelestia"_s; }
 
     static QStringList listed() {
+        const auto installed = common::installedPlugins();
         QStringList out;
-        for (const auto& plugin : common::installedPlugins())
+        for (const auto& plugin : installed)
             out << plugin.id + u' ' + plugin.revision;
         return out;
     }

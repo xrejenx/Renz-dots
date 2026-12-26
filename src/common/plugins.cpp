@@ -17,7 +17,8 @@ QList<InstalledPlugin> installedPlugins() {
     QMap<QString, InstalledPlugin> found;
 
     const QDir store(data + u"/plugins"_s);
-    for (const auto& id : store.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+    const auto stored = store.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+    for (const auto& id : stored) {
         QFile current(store.filePath(id + u"/current"_s));
         if (!current.open(QIODevice::ReadOnly))
             continue;
@@ -29,7 +30,8 @@ QList<InstalledPlugin> installedPlugins() {
 
     // These are used over an installed one of the same name
     const QDir local(data + u"/plugins-local"_s);
-    for (const auto& id : local.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+    const auto locals = local.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+    for (const auto& id : locals) {
         if (QFile::exists(local.filePath(id + u"/plugin.json"_s)))
             found.insert(id, { .id = id, .revision = {} });
     }
