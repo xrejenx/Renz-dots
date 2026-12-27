@@ -749,10 +749,56 @@ enable_service() {
     sudo systemctl enable --now "$unit" || echo "WARNING: could not switch on $unit."
 }
 
+# What the dotfiles' packages conflict with, and the one in manifest.toml that takes its place.
+# caelestia install runs with --noconfirm, which answers no to removing anything, so one of these
+# left in stops every package in the step. installed|replacement
+AUDIO_SWAPS=(
+    "jack2|pipewire-jack"
+    "pulseaudio|pipewire-pulse"
+    "pipewire-media-session|wireplumber"
+)
+# the ones on this system, once find_audio_conflicts has looked
+AUDIO_OLD=()
+AUDIO_NEW=()
+find_audio_conflicts() {
+    local e
+    AUDIO_OLD=()
+    AUDIO_NEW=()
+    [[ $DISTRO == arch ]] || return 0
+    for e in "${AUDIO_SWAPS[@]}"; do
+        caelestia_pkg_installed_exact "${e%%|*}" || continue
+        AUDIO_OLD+=("${e%%|*}")
+        AUDIO_NEW+=("${e#*|}")
+    done
+}
+
+# In one transaction, so what depends on the old one is met by the new one all along. --ask=4 is
+# yes to the question about removing a conflicting package, and to that one only
+swap_audio_conflicts() {
+    find_audio_conflicts
+    (( ${#AUDIO_OLD[@]} )) || return 0
+    echo "==> Replacing ${AUDIO_OLD[*]} with ${AUDIO_NEW[*]}"
+    sudo pacman -S --needed --noconfirm --ask=4 "${AUDIO_NEW[@]}" && return 0
+    echo "==> ${AUDIO_OLD[*]} could not be replaced, so the dotfiles were not installed. Swap them by hand"
+    echo "    and run the installer again: sudo pacman -S ${AUDIO_NEW[*]}"
+    return 1
+}
+
+# Puts the Hyprland config that was moved aside back, for when the dotfiles did not go in.
+# -- restore_hypr <backup> <hypr folder>
+restore_hypr() {
+    [[ -n $1 && -e $1 ]] || return 0
+    if [[ -e $2 ]]; then
+        echo "==> Your previous Hyprland config is in $1"
+    elif mv "$1" "$2"; then
+        echo "==> Put your previous Hyprland config back in $2"
+    fi
+}
+
 install_keybinds() {
     local conf="${XDG_CONFIG_HOME:-$HOME/.config}"
     local hypr="$conf/hypr"
-    local bak
+    local bak=""
 
     if [[ $(caelestia_distro) == fedora ]] && ! command -v Hyprland >/dev/null; then
         echo "==> Hyprland is not installed. On Fedora it comes from the hyprland COPR:"
@@ -765,6 +811,9 @@ install_keybinds() {
         echo "==> The caelestia command is not installed (install-deps.sh puts it in), so the dotfiles were not installed."
         return 1
     fi
+
+    # before anything is moved, since this is the likeliest step to fail
+    swap_audio_conflicts || return 1
 
     # An existing folder is moved aside, never merged: the two configs would
     # interleave, which is the conflict this add-on exists to avoid. Named by the
@@ -796,6 +845,7 @@ install_keybinds() {
     dots_config=$(mktemp --suffix=.json) || return 1
     if ! write_dots_config "$dots_config"; then
         rm -f "$dots_config"
+        restore_hypr "$bak" "$hypr"
         return 1
     fi
     backups="${XDG_STATE_HOME:-$HOME/.local/state}/caelestia/backups/$(date +%Y%m%d-%H%M%S)"
@@ -808,6 +858,7 @@ install_keybinds() {
     if ! (cd "$backups" && caelestia install --config "$dots_config" --noconfirm); then
         rm -f "$dots_config"
         rmdir "$backups" 2>/dev/null
+        restore_hypr "$bak" "$hypr"
         return 1
     fi
     rm -f "$dots_config"
@@ -1507,6 +1558,15 @@ if (( ${#CONFLICTS[@]} + ${#OLD_CLI[@]} )); then
     confirm "${names% }: this fork installs the same files. Remove what is there first?" || { echo "Aborted. Nothing was changed."; exit 1; }
 fi
 
+if addon_wanted keybinds; then
+    find_audio_conflicts
+    if (( ${#AUDIO_OLD[@]} )) && ! confirm "${AUDIO_OLD[*]} cannot be installed alongside ${AUDIO_NEW[*]}, which the dotfiles use. Replace?"; then
+        echo "==> ${AUDIO_OLD[*]} stays, so the dotfiles are left out. To have them, run this and then the"
+        echo "    installer again: sudo pacman -S ${AUDIO_NEW[*]}"
+        addon_drop keybinds
+    fi
+fi
+
 REPLACE_HYPR=false
 if addon_wanted keybinds && [[ -e ${XDG_CONFIG_HOME:-$HOME/.config}/hypr ]] && ! hypr_is_stock; then
     if confirm "You already have a Hyprland config. Move it aside (kept as a backup) and put these dotfiles in?"; then
@@ -1677,9 +1737,12 @@ fi
 # --- Add-ons ---
 # after the shell, so a half-finished build never leaves the login screen
 # pointing at a theme that is not there yet
+FAILED_ADDONS=()
 for addon in "${WANTED[@]+"${WANTED[@]}"}"; do
     phase "addon:$addon"
-    addon_run "$addon" || echo "WARNING: the $addon add-on did not finish; the log above says why."
+    addon_run "$addon" && continue
+    echo "WARNING: the $addon add-on did not finish; the log above says why."
+    FAILED_ADDONS+=("$addon")
 done
 
 # --- Post-install checks ---
@@ -1793,11 +1856,19 @@ if $PING; then
 fi
 
 echo
+done_word="Done. "
+if (( ${#FAILED_ADDONS[@]} )); then
+    done_word=""
+    echo "WARNING: the shell is installed, but these add-ons are not: ${FAILED_ADDONS[*]}"
+    echo "Once what the log says is fixed, try them again with:"
+    echo "    ./install.sh --install-deps false --with $(IFS=,; echo "${FAILED_ADDONS[*]}")"
+    echo
+fi
 if shell_autostarts; then
     [[ ${CYKLER_INSTALLER:-0} == 1 ]] && echo "@@cykler:note autostarts"
-    echo "Done. Log out and back in to start the shell, or start it now with: caelestia shell start -d"
+    echo "${done_word}Log out and back in to start the shell, or start it now with: caelestia shell start -d"
 else
-    echo "Done. Start the shell with: caelestia shell start -d"
+    echo "${done_word}Start the shell with: caelestia shell start -d"
     echo "Nothing starts it at login yet. Add this to your Hyprland config to do that:"
     echo "    hl.on(\"hyprland.start\", function() hl.exec_cmd(\"caelestia shell start -d\") end)"
     echo "or rerun the installer with --with keybinds for these dotfiles."
