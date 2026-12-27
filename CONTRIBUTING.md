@@ -185,3 +185,18 @@ from anywhere but here.
 
 Copy the folder to `plugins/<id>/`, run `python3 check.py` and open a pull request. Say what it does
 and add a picture. Once it is merged, it is in everyone's store.
+
+## Sharing it from your own repository
+
+A plugin does not have to be in this store. Anyone can paste the address of a public git repository
+under "Add from a link" in Nexus → Plugins and install what is in it, after a warning that nobody at
+novae has checked it. The shell looks for `plugin.json` in these places:
+
+- at the top of the repository, when the repository is one plugin
+- in a folder of its own, as `<folder>/plugin.json` or `plugins/<folder>/plugin.json`, when there are
+  several
+
+It uses the newest commit on the default branch, and the address has to start with `https://`. An `id`
+that a plugin in this store has cannot be used, and neither can links to files outside the plugin. When you
+push a change, people are offered it as an update and get it when they press Update. Keep the `id`
+and the folder as they are, or their copy can no longer be updated.
