@@ -237,7 +237,7 @@ CAELESTIA_LIB_URL=https://github.com/novae-dots/lib.git
 CAELESTIA_CLI_URL=https://github.com/novae-dots/cli.git
 CAELESTIA_SRC_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/novae"
 # ftxui from source, for where no package has 7 or newer (Fedora, or Arch with
-# --repo-only). Into /usr/local, so it never steps on a package's files
+# --repo-only) or the one there is does not link. Into /usr/local, so it never steps on a package's files
 CAELESTIA_FTXUI_VER=7.0.3
 CAELESTIA_FTXUI_URL=https://github.com/ArthurSonzogni/FTXUI.git
 # Packages that own the files these builds install: the old Python cli, and
@@ -275,26 +275,45 @@ caelestia_cmake_install() {
     cmake "${args[@]}" && cmake --build "$dir/build" && sudo cmake --install "$dir/build"
 }
 
-# The newest ftxui any installed cmake config says it is, or nothing
-caelestia_ftxui_version() {
-    local f
-    for f in /usr/lib*/cmake/ftxui/ftxui-config-version.cmake /usr/local/lib*/cmake/ftxui/ftxui-config-version.cmake; do
-        if [[ -f $f ]]; then
-            sed -n 's/^set(PACKAGE_VERSION "\([0-9.]*\)").*/\1/p' "$f"
-        fi
-    done | sort -V | tail -n1
+# -- caelestia_ftxui_links <cmake dir>; whether a program links against the ftxui it belongs to.
+# The version alone does not say: CachyOS has shipped an ftxui-git whose static libraries had been
+# stripped of all their code, and the cli's build then stops at its last step
+caelestia_ftxui_links() {
+    local lib=${1%/cmake/ftxui} tmp rc=0
+    tmp=$(mktemp -d "${TMPDIR:-/tmp}/novae-ftxui.XXXXXX") || return 1
+    cat > "$tmp/probe.cpp" <<'EOF'
+#include <ftxui/component/event.hpp>
+#include <ftxui/dom/elements.hpp>
+#include <ftxui/screen/terminal.hpp>
+int main() {
+    auto e = ftxui::text(ftxui::Event::ArrowLeft.input());
+    return e && ftxui::Terminal::Size().dimx >= 0 ? 0 : 1;
+}
+EOF
+    c++ -std=c++20 -I"${lib%/*}/include" "$tmp/probe.cpp" -o "$tmp/probe" -L"$lib" \
+        -lftxui-component -lftxui-dom -lftxui-screen -pthread &>/dev/null || rc=1
+    rm -rf "$tmp"
+    return $rc
 }
 
-caelestia_ftxui_ok() {
-    local v
-    v=$(caelestia_ftxui_version)
-    [[ -n $v && $(printf '%s\n' 7 "$v" | sort -V | head -n1) == 7 ]]
+# The cmake folder of an installed ftxui that is 7 or newer and links, or nothing. The one built
+# here comes first, as it is only there when no package would do
+caelestia_ftxui_dir() {
+    local f v
+    for f in /usr/local/lib*/cmake/ftxui/ftxui-config-version.cmake /usr/lib*/cmake/ftxui/ftxui-config-version.cmake; do
+        [[ -f $f ]] || continue
+        v=$(sed -n 's/^set(PACKAGE_VERSION "\([0-9.]*\)").*/\1/p' "$f")
+        [[ -n $v && $(printf '%s\n' 7 "$v" | sort -V | head -n1) == 7 ]] || continue
+        caelestia_ftxui_links "${f%/*}" || continue
+        printf '%s\n' "${f%/*}"
+        return 0
+    done
 }
 
 caelestia_build_ftxui() {
     local tmp rc
     tmp=$(mktemp -d "${TMPDIR:-/tmp}/novae-build.XXXXXX")
-    echo "==> Building ftxui $CAELESTIA_FTXUI_VER, which the cli needs and no package here has new enough"
+    echo "==> Building ftxui $CAELESTIA_FTXUI_VER, which the cli needs: no installed one is new enough and links"
     (
         set -e
         git clone --quiet --depth 1 --branch "v$CAELESTIA_FTXUI_VER" "$CAELESTIA_FTXUI_URL" "$tmp/ftxui"
@@ -350,8 +369,15 @@ caelestia_build_cli_stack() {
         echo "==> Kept them, so caelestia-lib and the cli were not built. The shell will not build without the lib."
         return 1
     }
-    if ! caelestia_ftxui_ok; then
+    local ftxui_dir
+    ftxui_dir=$(caelestia_ftxui_dir)
+    if [[ -z $ftxui_dir ]]; then
         caelestia_build_ftxui || return 1
+        ftxui_dir=$(caelestia_ftxui_dir)
+        if [[ -z $ftxui_dir ]]; then
+            echo "==> The ftxui built here does not link either, so the cli cannot be built." >&2
+            return 1
+        fi
     fi
     echo
     echo "==> Building caelestia-lib from $CAELESTIA_LIB_URL"
@@ -361,7 +387,8 @@ caelestia_build_cli_stack() {
     echo
     echo "==> Building the cli from $CAELESTIA_CLI_URL"
     caelestia_checkout "$CAELESTIA_CLI_URL" "$src_cli" &&
-        caelestia_cmake_install "$src_cli" || return 1
+        # named outright, since the build folder remembers the ftxui an earlier run found
+        caelestia_cmake_install "$src_cli" -Dftxui_DIR="$ftxui_dir" || return 1
 }
 
 # Asked once, on both distros, and not optional either: the shell builds against the lib
