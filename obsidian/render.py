@@ -816,9 +816,14 @@ def select_theme(vault: pathlib.Path) -> str:
     return ", ".join(changed)
 
 
+def with_defaults(raw: dict[str, str]) -> dict[str, str]:
+    """Fills in the colours the theme uses that schemes no longer carry."""
+    return {"shadow": "000000", "scrim": "000000", "primaryDim": raw["primaryFixedDim"], **raw}
+
+
 def main() -> None:
     scheme = json.loads(SCHEME.read_text())
-    raw = scheme["colours"]
+    raw = with_defaults(scheme["colours"])
     colours = {name: f"#{value.lower()}" for name, value in raw.items()}
     fix_contrast(colours)
     rgb = {f"{name}_rgb": hex_to_rgb(value) for name, value in raw.items()}
