@@ -22,7 +22,7 @@ The folder's name is the plugin's id: small letters, numbers and dashes, and the
 | Key | |
 |---|---|
 | `id` | The folder's name |
-| `api` | The plugin API it is written for, now `2`. A shell that is too old for it does not start it. `1` is enough without an action, activity, sidebar tab or widget |
+| `api` | The plugin API it is written for, now `3`. A shell that is too old for it does not start it, so use the lowest that will do: `3` for a dashboard tab, `2` for an action, activity, sidebar tab or widget, `1` without any of those |
 | `name`, `author`, `summary`, `description` | What the store shows |
 | `icon` | A [Material Symbols](https://fonts.google.com/icons) name |
 | `tint` | The card's colour, as `#rrggbb` |
@@ -126,6 +126,17 @@ to hide it while it has nothing to say, and `takesFiles`, to open the panel when
 `"panel"` has a `source`, an item with a `screenState` and an `argument`. It takes the whole sidebar over
 when `screenState.pluginPanel` is set to the plugin's id, with `screenState.pluginPanelArgument` as its
 argument, and goes away when that is set back to `""`. `plugins/phone` has both of these.
+
+### A dashboard tab
+
+`"dashboardTab"` has a `name`, an `icon`, `component`, a `Component` with what the tab shows, and optionally
+`enabled`, whether the tab is there. It needs `api` `3`. It starts after the shell's own tabs, and can be
+dragged somewhere else like them.
+
+The dashboard takes the size of the tab on show, so give the item an `implicitWidth` and `implicitHeight`.
+Every tab is loaded for as long as the dashboard is open. If the item has a `current` property
+(`property bool current`), it is true while the tab is the one on show: stop timers and animations while
+it is not.
 
 ### In the media tab
 
