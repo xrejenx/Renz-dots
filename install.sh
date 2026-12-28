@@ -1861,7 +1861,10 @@ if (( ${#FAILED_ADDONS[@]} )); then
     done_word=""
     echo "WARNING: the shell is installed, but these add-ons are not: ${FAILED_ADDONS[*]}"
     echo "Once what the log says is fixed, try them again with:"
-    echo "    ./install.sh --install-deps false --with $(IFS=,; echo "${FAILED_ADDONS[*]}")"
+    # the dependencies are what builds the caelestia command, which the dotfiles go in with
+    retry="./install.sh"
+    command -v caelestia >/dev/null && retry+=" --install-deps false"
+    echo "    $retry --with $(IFS=,; echo "${FAILED_ADDONS[*]}")"
     echo
 fi
 if shell_autostarts; then
