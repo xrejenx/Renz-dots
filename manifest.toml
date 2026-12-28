@@ -58,7 +58,7 @@ packages = [
     "xdg-desktop-portal-gtk",
     "ttf-jetbrains-mono-nerd",
 ]
-hooks.post_install = [
+hooks.post_enable = [
     "mkdir -p ${XDG_CONFIG_HOME:-$HOME/.config}/caelestia",
     "hyprctl reload >/dev/null",
 ]
@@ -121,7 +121,7 @@ packages = [
     "hyprpicker",
     "xdg-user-dirs",
 ]
-hooks.post_install = ["xdg-user-dirs-update"]
+hooks.post_enable = ["xdg-user-dirs-update"]
 
 [[groups]]
 name = "terminal"
@@ -131,7 +131,7 @@ default = ["fish", "foot", "starship", "fastfetch", "btop", "micro"]
 [[groups.members]]
 name = "fish"
 packages = ["fish", "eza", "zoxide", "direnv"]
-hooks.post_install = [
+hooks.post_enable = [
     "mkdir -p ${XDG_CONFIG_HOME:-$HOME/.config}/caelestia",
     "touch ${XDG_CONFIG_HOME:-$HOME/.config}/caelestia/user-config.fish",
 ]
@@ -156,7 +156,7 @@ dest = "$XDG_CONFIG_HOME/starship.toml"
 [[groups.members]]
 name = "fastfetch"
 packages = ["fastfetch"]
-hooks.post_install = ["python3 ${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch/render.py >/dev/null || true"]
+hooks.post_enable = ["python3 ${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch/render.py >/dev/null || true"]
 hooks.post_update = ["python3 ${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch/render.py >/dev/null || true"]
 [[groups.members.entries]]
 src = "fastfetch"
@@ -165,7 +165,7 @@ dest = "$XDG_CONFIG_HOME/fastfetch"
 [[groups.members]]
 name = "btop"
 packages = ["btop"]
-hooks.post_install = ["killall -USR2 btop 2>/dev/null || true"]
+hooks.post_enable = ["killall -USR2 btop 2>/dev/null || true"]
 hooks.post_update = ["killall -USR2 btop 2>/dev/null || true"]
 [[groups.members.entries]]
 src = "btop"
@@ -203,7 +203,7 @@ default = ["gtk", "qt", "theme-hooks", "browsers"]
 
 [[groups.members]]
 name = "gtk"
-packages = ["adw-gtk-theme", "papirus-icon-theme", "papirus-folders"]
+packages = ["adw-gtk-theme", "papirus-icon-theme", "papirus-folders", "dconf"]
 
 [[groups.members]]
 name = "qt"
@@ -217,7 +217,7 @@ packages = [
 
 [[groups.members]]
 name = "theme-hooks"
-hooks.post_install = ["python3 $CAELESTIA_DOTS/theme-hooks/add-to-config.py"]
+hooks.post_enable = ["python3 $CAELESTIA_DOTS/theme-hooks/add-to-config.py"]
 hooks.post_update = ["python3 $CAELESTIA_DOTS/theme-hooks/add-to-config.py"]
 [[groups.members.entries]]
 src = "theme-hooks/theme-hooks.sh"
@@ -225,7 +225,7 @@ dest = "$XDG_CONFIG_HOME/caelestia/theme-hooks.sh"
 
 [[groups.members]]
 name = "browsers"
-hooks.post_install = ["python3 ${XDG_CONFIG_HOME:-$HOME/.config}/browsers/render.py >/dev/null || true"]
+hooks.post_enable = ["python3 ${XDG_CONFIG_HOME:-$HOME/.config}/browsers/render.py >/dev/null || true"]
 hooks.post_update = ["python3 ${XDG_CONFIG_HOME:-$HOME/.config}/browsers/render.py >/dev/null || true"]
 [[groups.members.entries]]
 src = "browsers"
@@ -241,7 +241,7 @@ label = "Editors"
 [[groups.members]]
 name = "vscodium"
 packages = ["vscodium-bin", "vscodium-bin-marketplace"]
-hooks.post_install = [
+hooks.post_enable = [
     "codium --install-extension $CAELESTIA_DOTS/vscode/caelestia-vscode-integration/caelestia-vscode-integration-*.vsix",
 ]
 [[groups.members.entries]]
@@ -257,7 +257,7 @@ dest = "$XDG_CONFIG_HOME/codium-flags.conf"
 [[groups.members]]
 name = "vscode"
 packages = ["code"]
-hooks.post_install = [
+hooks.post_enable = [
     "code --install-extension $CAELESTIA_DOTS/vscode/caelestia-vscode-integration/caelestia-vscode-integration-*.vsix",
 ]
 [[groups.members.entries]]
@@ -294,7 +294,7 @@ label = "Extras"
 [[groups.members]]
 name = "spotify"
 packages = ["spotify", "spicetify-cli", "spicetify-marketplace-bin"]
-hooks.post_install = [
+hooks.post_enable = [
     "spicetify config current_theme caelestia color_scheme caelestia custom_apps marketplace",
     "spicetify apply",
 ]
@@ -324,7 +324,7 @@ packages = ["zen-browser-bin"]
 [[groups.members]]
 name = "obsidian"
 packages = ["obsidian"]
-hooks.post_install = ["python3 ${XDG_CONFIG_HOME:-$HOME/.config}/obsidian/render.py >/dev/null || true"]
+hooks.post_enable = ["python3 ${XDG_CONFIG_HOME:-$HOME/.config}/obsidian/render.py >/dev/null || true"]
 hooks.post_update = ["python3 ${XDG_CONFIG_HOME:-$HOME/.config}/obsidian/render.py >/dev/null || true"]
 [[groups.members.entries]]
 src = "obsidian/render.py"
@@ -333,7 +333,7 @@ dest = "$XDG_CONFIG_HOME/obsidian/render.py"
 [[groups.members]]
 name = "youtube-music"
 packages = ["pear-desktop-bin"] # what YouTube Music's desktop app is called now
-hooks.post_install = ["python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/YouTube Music/themes/render.py\" >/dev/null || true"]
+hooks.post_enable = ["python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/YouTube Music/themes/render.py\" >/dev/null || true"]
 hooks.post_update = ["python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/YouTube Music/themes/render.py\" >/dev/null || true"]
 [[groups.members.entries]]
 src = "youtube-music/themes/render.py"
