@@ -104,3 +104,41 @@ require("hyprland.keybinds")
 if maybe_create(home .. "/.config/caelestia/hypr-user.lua") then
     require("hypr-user")
 end
+
+-- The monitor layout saved in the shell's settings, which it applies over everything above. Setting
+-- it here as well means a reload, e.g. for a new wallpaper's colours, keeps it. Otherwise every
+-- monitor goes back to the default until the shell notices, and the desktop slides into place again.
+-- The rules must match the shell's own (services/Monitors.qml), or Hyprland applies them twice
+local function load_monitors(file)
+    local f = io.open(file, "r")
+    if not f then return end
+    local json = f:read("*a")
+    f:close()
+
+    -- A flat list of objects, which the shell writes itself
+    for spec in json:gmatch("%b{}") do
+        local function str(key) return spec:match('"' .. key .. '"%s*:%s*"([^"\\]*)"') end
+        local function num(key) return tonumber(spec:match('"' .. key .. '"%s*:%s*(-?[%d.]+)')) end
+
+        local name, resolution, rate = str("name"), str("resolution"), num("refreshRate")
+        local x, y, scale = num("x"), num("y"), num("scale")
+
+        -- One that is switched off is left to the shell, which knows whether another is connected
+        if not spec:match('"disabled"%s*:%s*true') and name and resolution and rate and x and y and scale then
+            local mirror = str("mirror")
+            hl.monitor({
+                output    = name,
+                disabled  = false,
+                mirror    = mirror and mirror ~= "" and mirror or "none",
+                mode      = string.format("%s@%.3f", resolution, rate),
+                position  = string.format("%dx%d", math.floor(x + 0.5), math.floor(y + 0.5)),
+                scale     = scale,
+                transform = num("transform") or 0,
+            })
+        end
+    end
+end
+
+local state = os.getenv("XDG_STATE_HOME")
+if not state or state == "" then state = home .. "/.local/state" end
+pcall(load_monitors, state .. "/caelestia/monitors.json")
