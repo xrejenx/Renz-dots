@@ -1,0 +1,219 @@
+diff --git a/qml/components/filedialog/FolderContents.qml b/qml/components/filedialog/FolderContents.qml
+index 1b44583..bd3afc4 100644
+--- a/qml/components/filedialog/FolderContents.qml
++++ b/qml/components/filedialog/FolderContents.qml
+@@ -18,10 +18,12 @@ Item {
+         showHidden: root.dialog.showHidden
+         caseSensitiveSort: AppController.caseSensitiveSort
+         showDirsFirst: AppController.showDirsFirst
+-        onPathChanged: {
+-            if (viewLoader.item)
+-                viewLoader.item.currentIndex = -1;
+-        }
++        sortField: AppController.sortField
++        sortOrder: AppController.sortDescending ? Qt.DescendingOrder : Qt.AscendingOrder
++        onPathChanged: root.clearSelection()
++        // The selection is a row number, so it would land on another file once the rows move
++        onSortFieldChanged: root.clearSelection()
++        onSortOrderChanged: root.clearSelection()
+     }
+ 
+     StyledRect {
+@@ -534,6 +536,11 @@ Item {
+         }
+     }
+ 
++    function clearSelection() {
++        if (viewLoader.item)
++            viewLoader.item.currentIndex = -1;
++    }
++
+     function handleItemClick(file) {
+         if (!file) return;
+         if (file.isDir) {
+diff --git a/qml/components/filedialog/HeaderBar.qml b/qml/components/filedialog/HeaderBar.qml
+index 48f4ef3..9b98b9d 100644
+--- a/qml/components/filedialog/HeaderBar.qml
++++ b/qml/components/filedialog/HeaderBar.qml
+@@ -1,6 +1,8 @@
+ import QtQuick
+ import QtQuick.Layouts
++import wormhole
+ import "../"
++import "../controls"
+ 
+ StyledRect {
+     id: root
+@@ -155,6 +157,69 @@ StyledRect {
+             }
+         }
+ 
++        // Sort menu. Recent files always stay newest first, so there is nothing to sort there
++        Item {
++            id: sortButton
++
++            visible: !root.dialog.currentPath.startsWith("recent:")
++            implicitWidth: implicitHeight
++            implicitHeight: sortIcon.implicitHeight + Tokens.padding.small
++
++            StateLayer {
++                id: sortHover
++                radius: Tokens.rounding.medium
++                onClicked: {
++                    sortMenu.active = sortMenu.items.find(i => i.field === AppController.sortField) ?? null;
++                    sortMenu.expanded = !sortMenu.expanded;
++                }
++            }
++
++            MaterialIcon {
++                id: sortIcon
++
++                anchors.centerIn: parent
++                text: "sort"
++                color: Colours.palette.m3onSurface
++            }
++
++            StyledToolTip {
++                text: qsTr("Sort by")
++                visible: sortHover.containsMouse && !sortMenu.expanded
++            }
++
++            Menu {
++                id: sortMenu
++
++                attachTo: sortButton
++                marginY: Tokens.spacing.extraSmall
++
++                items: [
++                    SortItem {
++                        text: qsTr("Name")
++                        icon: "sort_by_alpha"
++                        field: FileSystemModel.SortByName
++                    },
++                    SortItem {
++                        text: qsTr("Date modified")
++                        icon: "schedule"
++                        field: FileSystemModel.SortByDate
++                        descendingFirst: true
++                    },
++                    SortItem {
++                        text: qsTr("Size")
++                        icon: "database"
++                        field: FileSystemModel.SortBySize
++                        descendingFirst: true
++                    },
++                    SortItem {
++                        text: qsTr("Type")
++                        icon: "category"
++                        field: FileSystemModel.SortByType
++                    }
++                ]
++            }
++        }
++
+         // View mode toggle
+         Item {
+             implicitWidth: implicitHeight
+@@ -210,4 +275,14 @@ StyledRect {
+             }
+         }
+     }
++
++    // Picking the current field again flips its order
++    component SortItem: MenuItem {
++        required property int field
++        property bool descendingFirst
++        readonly property bool current: AppController.sortField === field
++
++        trailingIcon: !current ? "" : AppController.sortDescending ? "arrow_downward" : "arrow_upward"
++        onClicked: AppController.setSort(field, current ? !AppController.sortDescending : descendingFirst)
++    }
+ }
+diff --git a/src/core/appcontroller.cpp b/src/core/appcontroller.cpp
+index 50e2b06..89d3706 100644
+--- a/src/core/appcontroller.cpp
++++ b/src/core/appcontroller.cpp
+@@ -20,6 +20,8 @@ AppController::AppController(QObject* parent)
+     : QObject(parent) {
+     QSettings settings("astra-wormhole", "wormhole");
+     m_viewMode = settings.value("session/viewMode", 0).toInt();
++    m_sortField = settings.value("session/sortField", 0).toInt();
++    m_sortDescending = settings.value("session/sortDescending", false).toBool();
+ }
+ 
+ void AppController::setDialogMode(DialogMode mode) {
+@@ -276,6 +278,18 @@ void AppController::setViewMode(int mode) {
+     }
+ }
+ 
++void AppController::setSort(int field, bool descending) {
++    if (m_sortField == field && m_sortDescending == descending)
++        return;
++
++    m_sortField = field;
++    m_sortDescending = descending;
++    emit sortChanged();
++    QSettings settings("astra-wormhole", "wormhole");
++    settings.setValue("session/sortField", m_sortField);
++    settings.setValue("session/sortDescending", m_sortDescending);
++}
++
+ void AppController::setPortalHandle(const QString& handle) {
+     if (m_portalHandle != handle) {
+         m_portalHandle = handle;
+diff --git a/src/core/appcontroller.hpp b/src/core/appcontroller.hpp
+index 1971bbc..4fb9752 100644
+--- a/src/core/appcontroller.hpp
++++ b/src/core/appcontroller.hpp
+@@ -40,6 +40,8 @@ class AppController : public QObject {
+     Q_PROPERTY(bool caseSensitiveSort READ caseSensitiveSort WRITE setCaseSensitiveSort NOTIFY caseSensitiveSortChanged)
+     Q_PROPERTY(bool showDirsFirst READ showDirsFirst WRITE setShowDirsFirst NOTIFY showDirsFirstChanged)
+     Q_PROPERTY(int viewMode READ viewMode WRITE setViewMode NOTIFY viewModeChanged)
++    Q_PROPERTY(int sortField READ sortField NOTIFY sortChanged)
++    Q_PROPERTY(bool sortDescending READ sortDescending NOTIFY sortChanged)
+ 
+     // ScreenCast Specific
+     Q_PROPERTY(uint availableSourceTypes READ availableSourceTypes WRITE setAvailableSourceTypes NOTIFY availableSourceTypesChanged)
+@@ -204,6 +206,10 @@ public:
+     int viewMode() const { return m_viewMode; }
+     void setViewMode(int mode);
+ 
++    int sortField() const { return m_sortField; }
++    bool sortDescending() const { return m_sortDescending; }
++    Q_INVOKABLE void setSort(int field, bool descending);
++
+     Q_INVOKABLE static bool fileExists(const QString& path);
+ 
+     Q_INVOKABLE void accept(const QVariantMap& results = {});
+@@ -254,6 +260,7 @@ signals:
+     void caseSensitiveSortChanged();
+     void showDirsFirstChanged();
+     void viewModeChanged();
++    void sortChanged();
+ 
+     void portalHandleChanged();
+     void portalRequestFinished(const QString& handlePath, quint32 response, const QVariantMap& results);
+@@ -310,6 +317,8 @@ private:
+     bool m_caseSensitiveSort = false;
+     bool m_showDirsFirst = true;
+     int m_viewMode = 0;
++    int m_sortField = 0;
++    bool m_sortDescending = false;
+ };
+ 
+ } // namespace wormhole::core
+diff --git a/src/models/filesystemmodel.cpp b/src/models/filesystemmodel.cpp
+index 6907135..f61ca3b 100644
+--- a/src/models/filesystemmodel.cpp
++++ b/src/models/filesystemmodel.cpp
+@@ -656,6 +656,10 @@ QList<FileSystemEntry*> FileSystemModel::filterAndSortOnly(const QList<FileSyste
+             return a->isDir();
+         }
+ 
++        // Folders show no size, so sorting them by it would look random
++        if (m_sortField == SortBySize && a->isDir() && b->isDir())
++            return compareText(a->name(), b->name()) < 0;
++
+         int res = 0;
+         switch (m_sortField) {
+         case SortByName:

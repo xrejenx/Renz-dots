@@ -29,7 +29,24 @@ if [[ ! -e $SOURCE_DIR && -d $OLD_SOURCE_DIR/.git ]]; then
 fi
 BUILD_DIR="${SOURCE_DIR}/build"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PORTAL_FIX_PATCH="${SCRIPT_DIR}/wormhole-wallpaper-fix.patch"
+# wallpaper: upstream returns (u, a{sv}) from the Wallpaper portal methods, but xdg-desktop-portal
+# expects only (u), so accepting the wallpaper dialog failed.
+# date column: the file picker's list view drew long dates over the file sizes.
+# sort menu: the file picker could sort its files but had no control for it.
+# font memory: every icon style loaded its own copy of the icon font, some 400 MB in all.
+# close window: closing a dialog's window ended the daemon, and Escape did nothing in the file picker.
+# recent files: Recent was opened as a folder of that name, so it was always empty.
+# smooth scrolling: the shell's own wheel and trackpad scrolling, in place of Qt's short, uneven steps.
+# They are applied in this order, and later ones build on earlier ones.
+PATCHES=(
+    "${SCRIPT_DIR}/wormhole-wallpaper-fix.patch"
+    "${SCRIPT_DIR}/wormhole-date-column-fix.patch"
+    "${SCRIPT_DIR}/wormhole-sort-menu.patch"
+    "${SCRIPT_DIR}/wormhole-font-memory.patch"
+    "${SCRIPT_DIR}/wormhole-close-window.patch"
+    "${SCRIPT_DIR}/wormhole-recent-files.patch"
+    "${SCRIPT_DIR}/wormhole-smooth-scrolling.patch"
+)
 WORMHOLE_BIN="${BIN_DIR}/wormhole"
 MARKER="# Written by novae for AstraSuite/Wormhole"
 OLD_MARKER="# Written by cykler-caelestia for AstraSuite/Wormhole"
@@ -60,21 +77,25 @@ wormhole_installed() {
     [[ -f "${DATA_DIR}/xdg-desktop-portal/portals/wormhole.portal" || -f /usr/share/xdg-desktop-portal/portals/wormhole.portal || -f /usr/local/share/xdg-desktop-portal/portals/wormhole.portal ]]
 }
 
-# Upstream returns (u, a{sv}) from the Wallpaper portal methods, but xdg-desktop-portal expects
-# only (u), so accepting the wallpaper dialog failed. Returns 0 if just applied, 1 if absent or
-# already applied, and 2 if the source no longer matches the patch.
-apply_portal_fix() {
-    [[ -f $PORTAL_FIX_PATCH && -d $SOURCE_DIR/.git ]] || return 1
-    if git -C "$SOURCE_DIR" apply --reverse --check "$PORTAL_FIX_PATCH" >/dev/null 2>&1; then
-        return 1
-    fi
-    if git -C "$SOURCE_DIR" apply --check "$PORTAL_FIX_PATCH" >/dev/null 2>&1; then
-        git -C "$SOURCE_DIR" apply "$PORTAL_FIX_PATCH"
-        return 0
-    fi
-    return 2
+# Applies the fixes the source does not have yet. Returns 0 if any was just applied and 1 if there
+# was nothing to do. One that no longer matches the source is reported and skipped.
+apply_fixes() {
+    local patch applied=1
+    [[ -d $SOURCE_DIR/.git ]] || return 1
+    for patch in "${PATCHES[@]}"; do
+        [[ -f $patch ]] || continue
+        if git -C "$SOURCE_DIR" apply --reverse --check "$patch" >/dev/null 2>&1; then
+            continue
+        fi
+        if git -C "$SOURCE_DIR" apply --check "$patch" >/dev/null 2>&1; then
+            git -C "$SOURCE_DIR" apply "$patch"
+            applied=0
+        else
+            say "Could not apply $(basename "$patch"); the source may have changed upstream."
+        fi
+    done
+    return "$applied"
 }
-
 
 portal_conf_is_wormhole() {
     [[ -f $CONFIG_FILE ]] && grep -Eq '^[[:space:]]*[^#;]*wormhole' "$CONFIG_FILE"
@@ -150,20 +171,21 @@ status() {
 }
 
 install_wormhole() {
-    local jobs=2 patch_state=1
+    local jobs=2
     if have nproc; then
         jobs=$(nproc)
     fi
 
     if wormhole_installed; then
         if [[ -d $SOURCE_DIR/.git && -d $BUILD_DIR ]]; then
-            apply_portal_fix || patch_state=$?
-            if [[ $patch_state -eq 0 ]]; then
-                say "Rebuilding Wormhole with the wallpaper portal fix"
+            if apply_fixes; then
+                say "Rebuilding Wormhole with the latest fixes"
                 cmake --build "$BUILD_DIR" --parallel "$jobs"
                 cmake --install "$BUILD_DIR"
-            elif [[ $patch_state -eq 2 ]]; then
-                say "Could not apply the wallpaper portal fix; the source may have changed upstream."
+                # it runs as its own service, so the old build would stay loaded until the next login
+                if have systemctl; then
+                    systemctl --user try-restart xdg-desktop-portal-wormhole.service 2>/dev/null || true
+                fi
             else
                 say "Wormhole is already installed in ${PREFIX}"
             fi
@@ -188,10 +210,7 @@ install_wormhole() {
             git clone --depth 1 --quiet "$REPO_URL" "$SOURCE_DIR"
         fi
 
-        apply_portal_fix || patch_state=$?
-        if [[ $patch_state -eq 2 ]]; then
-            say "Could not apply the wallpaper portal fix; the source may have changed upstream."
-        fi
+        apply_fixes || true
 
         say "Configuring Wormhole"
         # CMAKE_INSTALL_LIBDIR=share puts the systemd user unit in ~/.local/share/systemd/user,
