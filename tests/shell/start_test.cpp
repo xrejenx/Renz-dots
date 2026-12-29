@@ -27,6 +27,26 @@ private slots:
         QCOMPARE(log(), u"qs -c caelestia -n -d\n"_s);
     }
 
+    void startSetsDefaultMallocConf() {
+        const auto result = run({ u"start"_s, u"-d"_s });
+        QCOMPARE(result.exit, 0);
+        QCOMPARE(mallocConfLog(), u"narenas:4,background_thread:true,dirty_decay_ms:1000,thp:never\n"_s);
+    }
+
+    void startPreservesExistingMallocConf() {
+        qputenv("MALLOC_CONF", "narenas:2");
+        const auto result = run({ u"start"_s, u"-d"_s });
+        QCOMPARE(result.exit, 0);
+        QCOMPARE(mallocConfLog(), u"narenas:2\n"_s);
+    }
+
+    void startPreservesEmptyMallocConf() {
+        qputenv("MALLOC_CONF", "");
+        const auto result = run({ u"start"_s, u"-d"_s });
+        QCOMPARE(result.exit, 0);
+        QCOMPARE(mallocConfLog(), u"\n"_s);
+    }
+
     void startFailsWhenQsMissing_data() {
         QTest::addColumn<QStringList>("args");
         QTest::newRow("foreground") << QStringList{ u"start"_s };

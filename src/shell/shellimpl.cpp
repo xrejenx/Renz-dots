@@ -26,16 +26,29 @@ namespace {
 constexpr int k_exitTimeoutMs = 3000;
 constexpr int k_killTimeoutMs = 2000;
 constexpr int k_pollIntervalMs = 100;
+// Tighter jemalloc defaults for Quickshell unless the caller set MALLOC_CONF
+constexpr QStringView k_defaultMallocConf = u"narenas:4,background_thread:true,dirty_decay_ms:1000,thp:never";
 
 QStringList qsArgs(const QStringList& args) {
     return QStringList{ u"-c"_s, u"caelestia"_s } + args;
 }
 
-int run(const QStringList& args, const parser::Context& context) {
-    const auto exit = QProcess::execute(u"qs"_s, qsArgs(args));
-    if (exit < 0)
+int run(const QStringList& args, const parser::Context& context, bool applyMallocConf = false) {
+    QProcess proc;
+    proc.setProcessChannelMode(QProcess::ForwardedChannels);
+    proc.setInputChannelMode(QProcess::ForwardedInputChannel);
+    if (applyMallocConf && !qEnvironmentVariableIsSet("MALLOC_CONF")) {
+        auto env = QProcessEnvironment::systemEnvironment();
+        env.insert(u"MALLOC_CONF"_s, k_defaultMallocConf.toString());
+        proc.setProcessEnvironment(env);
+    }
+
+    proc.start(u"qs"_s, qsArgs(args));
+    if (!proc.waitForStarted(-1))
         return common::printError(u"Failed to run qs"_s, context.json);
-    return exit;
+
+    proc.waitForFinished(-1);
+    return proc.exitStatus() == QProcess::NormalExit ? proc.exitCode() : 1;
 }
 
 std::optional<QList<pid_t>> instancePids(const parser::Context& context) {
@@ -100,7 +113,7 @@ int start(const StartArgs& args, const parser::Context& context) {
 
     if (args.daemon)
         qs << u"-d"_s;
-    return run(qs, context);
+    return run(qs, context, true);
 }
 
 int restart(const StartArgs& args, const parser::Context& context) {

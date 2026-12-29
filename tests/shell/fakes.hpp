@@ -10,6 +10,7 @@
 namespace caelestia::cli::test {
 
 constexpr auto k_fakeQs = R"(echo "qs $*" >> "$FAKE_LOG"
+[ -n "$FAKE_MALLOC_CONF_LOG" ] && printf '%s\n' "${MALLOC_CONF-<unset>}" >> "$FAKE_MALLOC_CONF_LOG"
 shift 2
 case "$1" in
     list)
@@ -36,9 +37,13 @@ protected:
 
     [[nodiscard]] QString logPath() const { return m_dir.filePath(u"log"_s); }
 
+    [[nodiscard]] QString mallocConfLogPath() const { return m_dir.filePath(u"malloc_conf"_s); }
+
     [[nodiscard]] QString instancesPath() const { return m_dir.filePath(u"instances"_s); }
 
     [[nodiscard]] QString log() const { return readFile(logPath()); }
+
+    [[nodiscard]] QString mallocConfLog() const { return readFile(mallocConfLogPath()); }
 
     static Output run(const QStringList& args, bool json = false) { return dispatch(shell::parserNode(), args, json); }
 
@@ -49,14 +54,17 @@ protected:
         QCOMPARE(chmod(qs.toUtf8().constData(), 0755), 0);
 
         qputenv("FAKE_LOG", logPath().toUtf8());
+        qputenv("FAKE_MALLOC_CONF_LOG", mallocConfLogPath().toUtf8());
         qputenv("FAKE_INSTANCES", instancesPath().toUtf8());
     }
 
     void resetFakes() {
         qputenv("PATH", m_dir.filePath(u"bin"_s).toUtf8());
+        qunsetenv("MALLOC_CONF");
         qunsetenv("QS_LIST_FAIL");
         qunsetenv("QS_STUCK_PID");
         QFile::remove(logPath());
+        QFile::remove(mallocConfLogPath());
         QFile::remove(instancesPath());
     }
 

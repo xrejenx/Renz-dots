@@ -18,6 +18,7 @@ private slots:
         QCOMPARE(result.exit, 0);
         QCOMPARE(result.out, u"ipc show\n"_s);
         QCOMPARE(log(), u"qs -c caelestia ipc show\n"_s);
+        QCOMPARE(mallocConfLog(), u"<unset>\n"_s);
     }
 
     void ipcCallsMessage() {
