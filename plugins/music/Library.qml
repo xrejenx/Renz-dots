@@ -723,6 +723,10 @@ Singleton {
         root.currentDir = root.rootDir;
     }
 
+    MediaDevices {
+        id: mediaDevices
+    }
+
     MediaPlayer {
         id: mediaPlayer
 
@@ -731,6 +735,8 @@ Singleton {
         audioOutput: AudioOutput {
             id: audioOutput
 
+            // Left unset, Qt stays on whatever was the default when the shell started
+            device: mediaDevices.defaultAudioOutput
             volume: root.volume
         }
 
