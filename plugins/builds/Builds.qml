@@ -149,8 +149,8 @@ Singleton {
         return Math.min(0.97, Math.max(0, (Time.date - root.latest.startedAt) / root.typicalDuration));
     }
 
-    // The notch's moment with a run that has just finished: a pass is shown for a little while, a
-    // failure until it is dismissed (or for long enough that it has surely been seen)
+    // The notch's moment with a run that has just finished: shown for a few seconds,
+    // or until it is dismissed
     readonly property bool flashing: root.activeNotice !== null
     readonly property bool notchWanted: root.latest !== null && !root.dismissedKeys[root.latest.key] && (root.running || root.flashing)
 
@@ -299,8 +299,8 @@ Singleton {
         flashTimer.restart();
     }
 
-    function addNotice(key: string, failed: bool): void {
-        const until = Date.now() + (failed ? 10 * 60 * 1000 : 20 * 1000);
+    function addNotice(key: string): void {
+        const until = Date.now() + 6000;
         const next = root.notices.filter(n => n.key !== key);
         next.push({
             key: key,
@@ -606,7 +606,7 @@ Singleton {
             const seenRun = runs.find(r => r.key === seen);
             if (seenRun && !root.isRunning(seenRun)) {
                 seen = "";
-                root.addNotice(seenRun.key, root.failed(seenRun));
+                root.addNotice(seenRun.key);
             } else if (!seenRun) {
                 seen = "";
             }
