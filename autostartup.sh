@@ -23,9 +23,16 @@ CONF_ROOT="${XDG_CONFIG_HOME:-$HOME/.config}"
 CONF_DIR="$CONF_ROOT/hypr"
 LUA_CONF="$CONF_DIR/hyprland.lua"
 PLAIN_CONF="$CONF_DIR/hyprland.conf"
-# the same three places install.sh's shell_autostarts looks, so what this script
-# sets and what the installer detects are always the same thing
-AUTOSTART_HINT='caelestia shell|qs (-c|--config) caelestia|quickshell (-c|--config) caelestia'
+# Structural shapes of a real autostart. A mention of the shell anywhere is not
+# one: the dots' own keybinds.lua starts the shell with a KEY (hl.dsp.exec_cmd),
+# and comments mention it too -- neither starts anything at login. What counts:
+#   a conf line:     exec[-once][r] = ... the shell (or a quickshell -c caelestia)
+#   a lua handler:   a file that registers hl.on("hyprland.start") and execs the shell
+#   a desktop entry: Exec=... in ~/.config/autostart
+CONF_EXEC_RE="^[[:space:]]*exec(-once|r-once|r)?[[:space:]]*=.*(caelestia shell start|(qs|quickshell) (-c|--config) caelestia)"
+LUA_HANDLER_RE="hl\\.on\\([\"']hyprland\\.start"
+LUA_EXEC_RE="hl\\.exec_cmd\\([\"']caelestia shell start"
+DESKTOP_EXEC_RE="^Exec=.*(caelestia shell start|(qs|quickshell) (-c|--config) caelestia)"
 
 mode="${1:-apply}"
 
@@ -38,8 +45,45 @@ usage() {
     say "  --status       say whether the shell starts at login, and change nothing"
 }
 
+# where a real autostart was found, for the messages (set by starts_at_login)
+FOUND_AT=""
+
+lua_autostart_in() {
+    [[ -f $1 ]] &&
+        grep -qE "$LUA_HANDLER_RE" "$1" 2>/dev/null &&
+        grep -qE "$LUA_EXEC_RE" "$1" 2>/dev/null
+}
+
 starts_at_login() {
-    grep -RqsE "$AUTOSTART_HINT" "$CONF_DIR" "$CONF_ROOT/caelestia/hypr-user.lua" "$CONF_ROOT/autostart"
+    FOUND_AT=""
+    local f
+    # conf files: an executed line, not a comment and not a keybind
+    while IFS= read -r -d '' f; do
+        if grep -qE "$CONF_EXEC_RE" "$f" 2>/dev/null; then
+            FOUND_AT="$f"
+            return 0
+        fi
+    done < <(find "$CONF_DIR" -name '*.conf' -print0 2>/dev/null)
+    # lua files: the hyprland.start handler and the exec together, in the same file
+    while IFS= read -r -d '' f; do
+        if lua_autostart_in "$f"; then
+            FOUND_AT="$f"
+            return 0
+        fi
+    done < <(find "$CONF_DIR" -name '*.lua' -print0 2>/dev/null)
+    # the dotfiles' user override, which hyprland.lua sources last
+    if lua_autostart_in "$CONF_ROOT/caelestia/hypr-user.lua"; then
+        FOUND_AT="$CONF_ROOT/caelestia/hypr-user.lua"
+        return 0
+    fi
+    # XDG autostart entries
+    while IFS= read -r -d '' f; do
+        if grep -qE "$DESKTOP_EXEC_RE" "$f" 2>/dev/null; then
+            FOUND_AT="$f"
+            return 0
+        fi
+    done < <(find "$CONF_ROOT/autostart" -name '*.desktop' -print0 2>/dev/null)
+    return 1
 }
 
 # -- config_file; the file the start goes in: the lua config when there is one
@@ -60,7 +104,7 @@ apply() {
     fi
 
     if starts_at_login; then
-        say "The shell already starts with Hyprland."
+        say "The shell already starts with Hyprland (set in $FOUND_AT)."
         return 0
     fi
 
@@ -99,7 +143,7 @@ remove_block() {
 
 status() {
     if starts_at_login; then
-        say "The shell starts with Hyprland."
+        say "The shell starts with Hyprland (set in $FOUND_AT)."
         return 0
     fi
     say "Nothing starts the shell at login yet."
