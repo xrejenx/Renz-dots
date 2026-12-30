@@ -1411,12 +1411,27 @@ fetch_plugins() {
     if [[ $PLUGINS_DIR == "$SRC"/plugins ]]; then
         return 0
     fi
-    if [[ -d $PLUGINS_DIR/.git ]]; then
-        git -C "$PLUGINS_DIR" pull --ff-only --quiet ||
-            echo "==> Could not update the plugins checkout; using the one already there."
+    # a clone of the one repository, made for the shell, holds the plugins beside it
+    # (shell/ and plugins/ of the same checkout): that clone serves both, and nothing
+    # is fetched twice
+    if [[ ${SHELL_DIR##*/} == shell && -f "$(dirname "$SHELL_DIR")/plugins/sddm/install-theme.sh" ]]; then
+        PLUGINS_DIR="$(dirname "$SHELL_DIR")/plugins"
+        return 0
+    fi
+    if [[ -f $PLUGINS_DIR/sddm/install-theme.sh || -f $PLUGINS_DIR/plugins/sddm/install-theme.sh ]]; then
+        # there already: a checkout of the plugins' own updates; the one repository's
+        # plugins/ subdirectory rides on whatever checkout holds it
+        if [[ -d $PLUGINS_DIR/.git ]]; then
+            git -C "$PLUGINS_DIR" pull --ff-only --quiet ||
+                echo "==> Could not update the plugins checkout; using the one already there."
+        fi
     else
         mkdir -p "$(dirname "$PLUGINS_DIR")"
         git clone --depth 1 --quiet "$PLUGINS_URL" "$PLUGINS_DIR"
+    fi
+    # a clone of the one repository has the plugins a level down
+    if [[ ! -f $PLUGINS_DIR/sddm/install-theme.sh && -f $PLUGINS_DIR/plugins/sddm/install-theme.sh ]]; then
+        PLUGINS_DIR="$PLUGINS_DIR/plugins"
     fi
 }
 
@@ -1562,7 +1577,15 @@ ensure_shell() {
         SHELL_READY=true
         return 0
     fi
-    if [[ -d $SHELL_DIR/.git ]]; then
+    # a clone of the one repository is the whole checkout: the shell this script wants
+    # is its shell/ subdirectory, and that is what a later run finds and uses
+    if [[ -f $SHELL_DIR/shell/shell.qml ]]; then
+        SHELL_DIR="$SHELL_DIR/shell"
+    fi
+    # a directory of its own has .git; the one repository's shell/ is part of the
+    # checkout that holds it, so a worktree is what it is inside
+    if [[ -d $SHELL_DIR/.git ]] ||
+        [[ $(git -C "$SHELL_DIR" rev-parse --is-inside-work-tree 2>/dev/null || true) == true ]]; then
         if [[ ! -f $SHELL_DIR/scripts/shell-update.sh ]]; then
             echo "$SHELL_DIR is a git checkout, but not of the shell. Pass --shell-dir to put the shell somewhere else." >&2
             exit 1
@@ -1591,6 +1614,9 @@ ensure_shell() {
         echo "==> Cloning the shell into $SHELL_DIR" >&2
         mkdir -p "$(dirname "$SHELL_DIR")"
         git clone --quiet "$SHELL_URL" "$SHELL_DIR" >&2
+        if [[ -f $SHELL_DIR/shell/shell.qml ]]; then
+            SHELL_DIR="$SHELL_DIR/shell"
+        fi
     fi
     SHELL_DIR=$(cd "$SHELL_DIR" && pwd)
     export CAELESTIA_SHELL_DIR=$SHELL_DIR
