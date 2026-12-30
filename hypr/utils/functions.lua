@@ -119,10 +119,10 @@ local function default_config()
             feishin = { enable = true, match = { { class = "feishin" } }, move = true },
         },
         sysmon = {
-            btop = {
+            top = {
                 enable  = true,
-                match   = { { class = "btop", title = "btop", workspace = { name = "special:sysmon" } } },
-                command = { "foot", "-a", "btop", "-T", "btop", "fish", "-C", "exec btop" },
+                match   = { { class = "sysmon", title = "top", workspace = { name = "special:sysmon" } } },
+                command = { "foot", "-a", "sysmon", "-T", "top", "fish", "-C", "exec top" },
             },
         },
         todo = {

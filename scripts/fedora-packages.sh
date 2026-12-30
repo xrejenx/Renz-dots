@@ -52,6 +52,10 @@ declare -A NOVAE_FEDORA_NAMES=(
     [zen-browser-bin]=none
     [obsidian]=none
     [pear-desktop-bin]=none
+    # Sung's runtime (its release is installed by sung/install.sh)
+    [libpipewire]=pipewire-libs
+    [python-ytmusicapi]=python3-ytmusicapi
+    [ffmpeg]=ffmpeg-free
 )
 
 _novae_fetch() {

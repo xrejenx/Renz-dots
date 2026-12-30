@@ -8,8 +8,6 @@ config="${XDG_CONFIG_HOME:-$HOME/.config}"
 renderers=(
     "$config/fastfetch/render.py"
     "$config/browsers/render.py"
-    "$config/obsidian/render.py"
-    "$config/YouTube Music/themes/render.py"
 )
 
 for renderer in "${renderers[@]}"; do

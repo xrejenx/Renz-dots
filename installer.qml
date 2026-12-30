@@ -69,10 +69,11 @@ ShellRoot {
     readonly property var appIcons: ({
             "atlas": "folder_special",
             "foot": "terminal",
-            "firefox": "language",
+            "nautilus": "folder_open",
+            "kitty": "terminal",
+            "alacritty": "terminal",
             "codium": "code",
             "pwvucontrol": "volume_up",
-            "btop": "monitoring",
             "mpv": "movie",
             "loupe": "image",
             "gnome-text-editor": "edit_note"
@@ -80,21 +81,23 @@ ShellRoot {
 
     readonly property var componentIcons: ({
             "vscodium": "code",
-            "vscode": "code_blocks",
-            "zed": "bolt",
             "nvim": "edit_document",
+            "vim": "edit_note",
+            "micro": "edit_note",
+            "nano": "edit_note",
             "spotify": "music_note",
             "discord": "forum",
             "todoist": "checklist",
             "uwsm": "settings_applications",
-            "zen": "language",
-            "obsidian": "note_stack",
-            "youtube-music": "library_music"
+            "sung": "music_note"
         })
 
     readonly property var addonIcons: ({
             "login-screen": "login",
             "keybinds": "keyboard",
+            "sddm-wayland": "login",
+            "sddm-auto": "desktop_windows",
+            "gtk": "hub",
             "wormhole": "hub"
         })
 
@@ -132,26 +135,20 @@ ShellRoot {
 
     // what the sky draws: one body per switch, in the same order, so orbit 0 is
     // the top row. It is the same state read a second way, not a copy of it
-    readonly property var allChoices: root.choices.concat(root.beltChoices)
-    readonly property int maxListHeight: Math.max(root.listHeight(root.choices.length), root.listHeight(root.featureChoices.length), root.listHeight(root.appChoices.length), root.listHeight(root.componentChoices.length))
-    readonly property var bodies: root.choices.map(c => ({
-                "label": c.label,
-                "sub": root.subOf(c),
-                "icon": c.icon,
-                "on": root.isOn(c),
-                "locked": root.locked(c),
-                "required": c.required === true
-            }))
+    // a section's title, drawn above its first option
+    readonly property int groupHeaderHeight: Theme.dp(30)
+    readonly property int maxListHeight: root.groupHeaderHeight * 3 + Math.max(root.listHeight(root.choices.length), root.listHeight(root.featureChoices.length), root.listHeight(root.appChoices.length), root.listHeight(root.componentChoices.length))
+    // one body a switch, and one a section (named for the section, saying which option is picked)
+    readonly property var bodies: root.bodiesOf(root.choices)
     // the belt is the features, until the steps after them have their turn in it
     readonly property var beltChoices: root.step === 2 ? root.appChoices : root.step === 3 ? root.componentChoices : root.featureChoices
-    readonly property var beltBodies: root.beltChoices.map(c => ({
-                "label": c.label,
-                "sub": root.subOf(c),
-                "icon": c.icon,
-                "on": root.isOn(c),
-                "locked": root.locked(c),
-                "required": false
-            }))
+    readonly property var beltBodies: root.bodiesOf(root.beltChoices)
+    readonly property var allBodies: root.bodies.concat(root.beltBodies)
+
+    function bodyAt(c): int {
+        return root.allBodies.findIndex(b => b.row === c || (c.group && b.group === c.group));
+    }
+
     // the choice the pointer is on, in either pane, or -1. Pointing at a switch
     // lights its world and pointing at a world lights its switch
     property int focused: -1
@@ -206,23 +203,70 @@ ShellRoot {
     }
 
     // a required piece has no switch at all: it is not a choice, and the
-    // install says so when it reaches it
+    // install says so when it reaches it. An option of a section is never locked: see radioDisabled
     function locked(c): bool {
-        return c.required === true || root.settled(c);
+        return c.required === true || !c.group && root.settled(c);
+    }
+
+    // shown unless it needs another row that is off: the login screen's options
+    function shown(c): bool {
+        if (!c.needs)
+            return true;
+        const need = root.rowOf(c.step, c.needs);
+        return !!need && root.isOn(need);
+    }
+
+    function rowOf(step: string, id: string): var {
+        return root.offered.find(r => r.step === step && r.id === id) ?? null;
+    }
+
+    function groupRows(c): var {
+        return root.offered.filter(r => r.step === c.step && r.group === c.group);
+    }
+
+    // an option that is there already is the section's choice, come what may, so the others cannot be picked
+    function radioDisabled(c): bool {
+        return !root.settled(c) && root.groupRows(c).some(r => root.settled(r));
     }
 
     function isOn(c): bool {
-        if (root.locked(c))
+        if (root.settled(c))
             return true;
-        return root.picks[c.step + "/" + c.id] ?? (c.on || c.auto && root.dotsOn);
+        const pick = root.picks[c.step + "/" + c.id];
+        if (pick !== undefined)
+            return pick;
+        return c.on || c.auto && root.dotsOn;
     }
 
+    // a switch turns over; an option of a section comes on and the others in it go off
     function toggle(c): void {
-        if (root.locked(c))
+        if (c.required === true || root.settled(c))
             return;
+        if (c.group) {
+            if (root.radioDisabled(c) || root.isOn(c))
+                return;
+            const next = {};
+            for (const r of root.groupRows(c))
+                next[r.step + "/" + r.id] = r === c;
+            root.picks = Object.assign({}, root.picks, next);
+            return;
+        }
         root.picks = Object.assign({}, root.picks, {
             [c.step + "/" + c.id]: !root.isOn(c)
         });
+    }
+
+    // a section's world, clicked in the sky, turns to its next option
+    function cycleGroup(group: string, step: string): void {
+        const rows = root.groupRows({
+            "step": step,
+            "group": group
+        }).filter(r => root.shown(r) && !root.radioDisabled(r));
+        if (rows.length < 2)
+            return;
+        const next = rows[(rows.findIndex(r => root.isOn(r)) + 1 + rows.length) % rows.length];
+        if (next && !root.isOn(next))
+            root.toggle(next);
     }
 
     function subOf(c): string {
@@ -237,14 +281,64 @@ ShellRoot {
         return c.sub;
     }
 
-    // the switches as install.sh's own flags. They go after whatever the command
-    // line said and settle all of it again, so the switches are what counts and
-    // anything else (--repo-only, --shell-dir and friends) rides along
+    // what the sky draws: one body a switch, and one a section, named for the section and
+    // saying which option is picked. It is the same state read a second way, not a copy of it
+    function bodiesOf(list: var): var {
+        const out = [];
+        const seen = ({});
+        for (const c of list) {
+            if (!root.shown(c))
+                continue;
+            if (c.group) {
+                if (seen[c.group])
+                    continue;
+                seen[c.group] = true;
+                const rows = root.groupRows(c);
+                const pick = rows.find(r => root.isOn(r)) ?? c;
+                out.push({
+                    "label": c.title,
+                    "sub": pick.label,
+                    "icon": pick.icon,
+                    "on": true,
+                    "locked": rows.every(r => root.radioDisabled(r) || root.settled(r)),
+                    "required": false,
+                    "row": pick,
+                    "group": c.group
+                });
+            } else {
+                out.push({
+                    "label": c.label,
+                    "sub": root.subOf(c),
+                    "icon": c.icon,
+                    "on": root.isOn(c),
+                    "locked": root.locked(c),
+                    "required": c.required === true,
+                    "row": c,
+                    "group": ""
+                });
+            }
+        }
+        return out;
+    }
+
+    // the switches and the picked options as install.sh's own flags. They go after whatever the
+    // command line said and settle all of it again, so they are what counts and anything else
+    // (--repo-only, --shell-dir and friends) rides along
     function install(): void {
         if (!root.loaded || !Install.authok)
             return;
-        const on = list => list.filter(c => !root.locked(c) && root.isOn(c)).map(c => c.id).join(",");
-        const out = root.given.concat(["--without", "all", "--with", on(root.addons), "--features", on(root.featureChoices), "--apps", on(root.appChoices), "--components", root.dotsOn ? on(root.componentChoices) : ""]);
+        // an option already there is still passed: it says which of its section was picked
+        const on = list => list.filter(c => root.isOn(c) && (c.group || !root.locked(c))).map(c => c.id).join(",");
+        const flags = [];
+        const wayland = root.rowOf("addons", "sddm-wayland");
+        if (wayland && root.shown(wayland))
+            flags.push(root.isOn(wayland) ? "--sddm-wayland" : "--sddm-x11");
+        const output = root.addons.find(c => c.group === "sddm-output" && c.id !== "sddm-auto" && root.isOn(c) && root.shown(c));
+        if (output)
+            flags.push("--sddm-output", output.id);
+        const portal = root.addons.find(c => c.group === "portals" && root.isOn(c));
+        flags.push("--portals", portal ? portal.id : "gtk");
+        const out = root.given.concat(["--without", "all", "--with", on(root.addons.filter(c => !c.group && !c.needs)), "--features", on(root.featureChoices), "--apps", on(root.appChoices), "--components", root.dotsOn ? on(root.componentChoices) : ""], flags);
         out.push(root.ping ? "--ping" : "--no-ping");
         Install.go(out);
     }
@@ -290,7 +384,9 @@ ShellRoot {
         stdout: StdioCollector {
             onStreamFinished: {
                 const rows = this.text.split("\n").map(l => l.split("\t"));
-                root.offered = rows.filter(f => f.length === 8).map(f => ({
+                // kind is switch or radio; a radio option belongs to a section (group, named by
+                // title) with exactly one of it on; needs names the row that must be on for this one to show
+                root.offered = rows.filter(f => f.length === 12).map(f => ({
                             "step": f[0],
                             "id": f[1],
                             "label": f[2],
@@ -298,7 +394,11 @@ ShellRoot {
                             "on": f[4] === "1",
                             "installed": f[5] === "1",
                             "withDots": f[6] === "1",
-                            "auto": f[7] === "1"
+                            "auto": f[7] === "1",
+                            "kind": f[8],
+                            "group": f[9],
+                            "title": f[10],
+                            "needs": f[11]
                         }));
                 root.conflict = rows.filter(f => f[0] === "conflict").map(f => f[1]).join(" and ");
                 root.pingDue = rows.some(f => f[0] === "ping");
@@ -354,9 +454,13 @@ ShellRoot {
                     root.focused = -1;
             }
             onBodyToggled: i => {
-                const c = root.allChoices[i];
-                if (c && !root.locked(c))
-                    root.toggle(c);
+                const b = root.allBodies[i];
+                if (!b)
+                    return;
+                if (b.group)
+                    root.cycleGroup(b.group, b.row.step);
+                else if (!root.locked(b.row))
+                    root.toggle(b.row);
             }
         }
 
@@ -494,13 +598,16 @@ ShellRoot {
                         required property int index
                         readonly property bool locked: root.locked(modelData)
                         // its place in the sky, which both steps share
-                        readonly property int at: root.stepFrom + row.index
+                        readonly property int at: root.bodyAt(row.modelData)
+                        // a section's title rides on its first option
+                        readonly property int headerHeight: row.modelData.group && (row.index === 0 || root.stepChoices[row.index - 1].group !== row.modelData.group) ? root.groupHeaderHeight : 0
+                        visible: root.shown(row.modelData)
 
                         readonly property int tight: Theme.dp(6)
                         readonly property int round: Theme.dp(20)
 
                         width: parent.width
-                        height: root.rowHeight
+                        height: root.rowHeight + row.headerHeight
                         // only the group's outer corners are rounded: every row
                         // taking all four made the strip read as loose tiles
                         topLeftRadius: index === 0 ? round : tight
@@ -537,6 +644,7 @@ ShellRoot {
                             anchors.left: parent.left
                             anchors.leftMargin: Theme.dp(12)
                             anchors.verticalCenter: parent.verticalCenter
+                            anchors.verticalCenterOffset: row.headerHeight / 2
                             width: Theme.dp(28)
                             height: Theme.dp(28)
                             radius: width / 2
@@ -559,6 +667,7 @@ ShellRoot {
                             anchors.right: row.locked ? sw.left : rowSwitch.left
                             anchors.rightMargin: Theme.dp(12)
                             anchors.verticalCenter: parent.verticalCenter
+                            anchors.verticalCenterOffset: row.headerHeight / 2
                             spacing: Theme.dp(2)
 
                             Text {
@@ -589,10 +698,40 @@ ShellRoot {
                             anchors.right: parent.right
                             anchors.rightMargin: Theme.dp(22)
                             anchors.verticalCenter: parent.verticalCenter
+                            anchors.verticalCenterOffset: row.headerHeight / 2
                             visible: row.locked
                             name: row.modelData.required === true ? "lock" : "check"
                             size: Theme.dp(18)
                             color: Theme.subtextDim
+                        }
+
+                        // a section's title, above its first option
+                        Text {
+                            anchors.left: parent.left
+                            anchors.leftMargin: Theme.dp(16)
+                            anchors.top: parent.top
+                            anchors.topMargin: Theme.dp(8)
+                            width: parent.width - Theme.dp(32)
+                            text: row.modelData.title ?? ""
+                            visible: row.headerHeight > 0
+                            elide: Text.ElideRight
+                            color: Theme.subtext
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontBodySm
+                            font.variableAxes: Theme.axes(Theme.fontBodySm, 560, 0)
+                        }
+
+                        Radio {
+                            id: rowRadio
+
+                            anchors.right: parent.right
+                            anchors.rightMargin: Theme.dp(22)
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.verticalCenterOffset: row.headerHeight / 2
+                            visible: !row.locked && !!row.modelData.group
+                            checked: root.isOn(row.modelData)
+                            disabled: root.radioDisabled(row.modelData)
+                            onToggled: root.toggle(row.modelData)
                         }
 
                         Switch {
@@ -601,7 +740,8 @@ ShellRoot {
                             anchors.right: parent.right
                             anchors.rightMargin: Theme.dp(16)
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: !row.locked
+                            anchors.verticalCenterOffset: row.headerHeight / 2
+                            visible: !row.locked && !row.modelData.group
                             checked: root.isOn(row.modelData)
                             onToggled: root.toggle(row.modelData)
                         }
