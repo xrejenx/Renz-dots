@@ -537,6 +537,21 @@ app_picks_apply() {
     return 0
 }
 
+# An app the dotfiles also have a component for brings that component along: the
+# component is its settings (the foot terminal's config, say, beside the package), so
+# the app a pick settles on lands configured, whatever the extras page said -- the
+# pick is the answer there too
+app_components_for_wanted() {
+    local name e
+    for name in ${WANTED_APPS[@]+"${WANTED_APPS[@]}"}; do
+        for e in ${OPTIONAL_COMPONENTS[@]+"${OPTIONAL_COMPONENTS[@]}"}; do
+            [[ ${e%%|*} == "$name" ]] || continue
+            in_list "$name" "$COMPONENTS" || COMPONENTS="${COMPONENTS:+$COMPONENTS,}$name"
+        done
+    done
+    return 0
+}
+
 # -- category_apps <key>; every app and alternate that could answer it, the apps
 # install.sh offers first, then the alternates KEY_APPS lists
 category_apps() {
@@ -601,14 +616,16 @@ app_removals_add() {
 # The one list of choices, for the window (--list-choices) and the terminal (ask_step) alike.
 
 # The optional components of manifest.toml (spotify, obsidian, zen and so on): every member of a
-# group that is not one of its defaults, leaving out the AUR helper, which is picked for
-# whichever one is installed (see write_dots_config). name|packages
+# group that is not one of its defaults, leaving out the groups the cli picks as exactly one by
+# itself -- the AUR helper, for whichever one is installed, and the CLI editor, where the
+# manifest has one -- so the extras page never offers two of a group like that as switches
+# (see write_dots_config). name|packages
 OPTIONAL_COMPONENTS=()
 load_components() {
     (( ${#OPTIONAL_COMPONENTS[@]} )) && return 0
     mapfile -t OPTIONAL_COMPONENTS < <(python3 -c 'import sys, tomllib
 for g in tomllib.load(open(sys.argv[1], "rb"))["groups"]:
-    if g["name"] == "aur_helper": continue
+    if g["name"] in ("aur_helper", "cli_editor"): continue
     for m in g.get("members", []):
         if m["name"] not in g.get("default", []): print(m["name"], " ".join(m.get("packages", [])), sep="|")' \
         "$SRC/manifest.toml" 2>/dev/null)
@@ -1992,6 +2009,7 @@ fi
 # pick runs the Wormhole add-on or drops it. What a pick replaces is planned
 # here too, so the summary can say it before anything goes
 app_picks_apply
+app_components_for_wanted
 app_removals_plan
 
 # --- What is in the way ---
