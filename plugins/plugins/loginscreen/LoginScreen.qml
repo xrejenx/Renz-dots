@@ -25,6 +25,10 @@ Singleton {
     property bool fingerprint
     property bool fingerprintAvailable
     property bool network
+    // the greeter on wayland, the one screen it is drawn on ("" for every screen) and the screens there are
+    property bool wayland
+    property string output
+    property list<string> outputs
     property bool checkout
     // "idle" | "checking" | "working"
     property string state: "idle"
@@ -84,6 +88,15 @@ Singleton {
         root.run(["--network", on ? "on" : "off"]);
     }
 
+    function setWayland(on: bool): void {
+        root.run(["--wayland", on ? "on" : "off"]);
+    }
+
+    // "" puts it back on every screen
+    function setOutput(name: string): void {
+        root.run(["--output", name]);
+    }
+
     // A window of its own, outside the shell, so it is not tied to this page
     function preview(): void {
         Quickshell.execDetached(["bash", root.script, "--preview"]);
@@ -132,6 +145,12 @@ Singleton {
                     root.fingerprintAvailable = on;
                 else if (key === "network")
                     root.network = on;
+                else if (key === "wayland")
+                    root.wayland = on;
+                else if (key === "output")
+                    root.output = line.slice(i + 1);
+                else if (key === "outputs")
+                    root.outputs = line.slice(i + 1).split(" ").filter(s => s.length > 0);
                 else if (key === "checkout")
                     root.checkout = on;
             }

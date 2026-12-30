@@ -8,8 +8,24 @@ import "components"
 Item {
     id: surface
 
-    // sddm loads this once per screen. only one of them asks for a password
-    readonly property bool primary: (typeof primaryScreen === "undefined") ? true : primaryScreen
+    // sddm loads this once per screen. only one of them asks for a password:
+    // the one on qt's primary screen. sddm hands that over as primaryScreen, a
+    // plain value read once -- but on wayland the compositor's startup layout
+    // can switch the primary screen off after the greeter has started (see
+    // install-theme.sh), and the view left would otherwise never ask. so the
+    // answer follows the screen this view is really on
+    readonly property bool primary: {
+        if (typeof primaryScreen === "undefined")
+            return true;
+        const view = Window.window;
+        return view ? view.screen === Qt.application.primaryScreen : primaryScreen;
+    }
+    // the view that is left when another goes away takes over the asking
+    onPrimaryChanged: {
+        Lock.driver = surface.primary;
+        if (surface.primary)
+            Qt.callLater(auth.focusInput);
+    }
     // the arrival driver, linear in time so each block can ease its own slice
     property real t: 0
     // 1 while the greeter is here, 0 once the password has been taken

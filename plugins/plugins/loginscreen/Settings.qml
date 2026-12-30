@@ -6,6 +6,7 @@ import Caelestia.Config
 import Caelestia.I18n
 import Caelestia.Scheme
 import qs.components
+import qs.components.controls
 import qs.services
 import qs.modules.nexus.common
 
@@ -108,12 +109,48 @@ ColumnLayout {
 
     ToggleRow {
         visible: LoginScreen.installed
-        last: true
         text: Tr.tr("Wi-Fi name and signal")
         subtext: Tr.tr("A small timer tells the login screen which network it is on")
         checked: LoginScreen.network
         enabled: !LoginScreen.busy
         onToggled: LoginScreen.setNetwork(checked)
+    }
+
+    ToggleRow {
+        visible: LoginScreen.installed
+        text: Tr.tr("Wayland")
+        subtext: LoginScreen.wayland ? Tr.tr("Drawn by labwc, a small Wayland compositor started by sddm for it") : Tr.tr("Switch it on to choose the screen as well. Asks for your password")
+        checked: LoginScreen.wayland
+        enabled: !LoginScreen.busy
+        onToggled: LoginScreen.setWayland(checked)
+    }
+
+    SelectRow {
+        id: screenRow
+
+        readonly property list<MenuItem> screenItems: [itemComp.createObject(screenRow, {
+                text: Tr.tr("Every screen"),
+                icon: "desktop_windows",
+                value: ""
+            }), ...LoginScreen.outputs.map(name => itemComp.createObject(screenRow, {
+                text: name,
+                icon: "desktop_windows",
+                value: name
+            }))]
+
+        visible: LoginScreen.installed
+        last: true
+        label: Tr.tr("Screen")
+        subtext: !LoginScreen.wayland ? Tr.tr("Chosen once Wayland is on") : LoginScreen.output !== "" && !LoginScreen.outputs.includes(LoginScreen.output) ? Tr.tr("%1 is not connected; the login screen shows on every screen until it is").arg(LoginScreen.output) : Tr.tr("The one the login screen is drawn on; every other screen stays dark")
+        menuItems: screenRow.screenItems
+        active: screenRow.screenItems.find(item => item.value === LoginScreen.output) ?? screenRow.screenItems[0]
+        onSelected: item => LoginScreen.setOutput(item.value)
+
+        Component {
+            id: itemComp
+
+            MenuItem {}
+        }
     }
 
     SectionHeader {
