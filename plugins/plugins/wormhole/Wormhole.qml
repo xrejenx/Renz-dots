@@ -182,11 +182,11 @@ Singleton {
             } else if (argument === "--install") {
                 Toaster.toast(Tr.tr("Wormhole installed"), Tr.tr("Desktop portals now use the Wormhole dialogs"), "hub", Toast.Success);
             } else if (argument === "--remove") {
-                Toaster.toast(Tr.tr("Wormhole removed"), Tr.tr("Desktop portals go back to what they used before"), "hub", Toast.Info);
+                Toaster.toast(Tr.tr("Wormhole removed"), Tr.tr("Desktop portals go back to the GTK portal"), "hub", Toast.Info);
             } else if (argument === "--enable") {
                 Toaster.toast(Tr.tr("Wormhole selected"), Tr.tr("Desktop portals now use the Wormhole dialogs"), "hub", Toast.Success);
             } else if (argument === "--disable") {
-                Toaster.toast(Tr.tr("Wormhole deselected"), Tr.tr("Desktop portals go back to what they used before"), "hub", Toast.Info);
+                Toaster.toast(Tr.tr("Wormhole deselected"), Tr.tr("Desktop portals go back to the GTK portal"), "hub", Toast.Info);
             } else if (argument === "--restart") {
                 Toaster.toast(Tr.tr("Desktop portals restarted"), Tr.tr("Open apps again to pick up the Wormhole dialogs"), "hub", Toast.Info);
             }

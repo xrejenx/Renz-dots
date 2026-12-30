@@ -40,13 +40,13 @@ ColumnLayout {
         if (root.workingInstall)
             return Tr.tr("Fetching and building AstraSuite's Wormhole with CMake. This can take a few minutes; the source is kept in the cache for next time.");
         if (root.workingRemove)
-            return Tr.tr("Stopping Wormhole and putting the previous portal settings back.");
+            return Tr.tr("Stopping Wormhole and going back to the stock GTK portal.");
         if (Wormhole.state === "working")
             return Tr.tr("Restarting xdg-desktop-portal so the change takes effect.");
         if (!Wormhole.installed)
             return Tr.tr("Wormhole is not installed. Installing it builds it from source into ~/.local and selects it for desktop portals. It needs git, CMake, a C++ compiler and the Qt 6, PipeWire and Wayland development packages.");
         if (!Wormhole.configured)
-            return Tr.tr("The Wormhole files are installed, but xdg-desktop-portal still uses its other backend. Switch it on below so file pickers, app choosers, screen sharing and permission dialogs open Wormhole.");
+            return Tr.tr("The Wormhole files are installed, but xdg-desktop-portal still uses the stock GTK backend. Switch it on below so file pickers, app choosers, screen sharing and permission dialogs open Wormhole.");
         return Tr.tr("Wormhole provides the xdg-desktop-portal dialogs, so they match the shell's colours, fonts and shapes. The shell's own screenshot and colour picker stay in use. Log out and back in if an app keeps showing the old dialog.");
     }
 
@@ -92,10 +92,13 @@ ColumnLayout {
         colour: root.statusColour
     }
 
+    // What answers the portal requests today: Wormhole when it is selected, and
+    // the stock xdg-desktop-portal-gtk otherwise -- GTK, the toolkit it is built
+    // with, is the shorter name it goes by here
     InfoRow {
         label: Tr.tr("Portal backend")
         subtext: "org.freedesktop.impl.portal.Desktop.wormhole"
-        value: Wormhole.configured ? Tr.tr("Wormhole") : Tr.tr("Not selected")
+        value: Wormhole.configured ? Tr.tr("Wormhole") : Tr.tr("GTK")
     }
 
     InfoRow {
@@ -133,7 +136,7 @@ ColumnLayout {
         first: true
         last: true
         text: Tr.tr("Use Wormhole for desktop portals")
-        subtext: Tr.tr("Write ~/.config/xdg-desktop-portal/portals.conf and restart the portal service; the previous file is kept as a backup")
+        subtext: Tr.tr("On, the portal dialogs open Wormhole; off, they go back to the stock GTK portal (portals.conf is backed up)")
         checked: Wormhole.configured
         enabled: !Wormhole.busy
         onToggled: Wormhole.setEnabled(checked)
@@ -161,7 +164,7 @@ ColumnLayout {
         last: true
         icon: "restart_alt"
         text: Tr.tr("Restart portals")
-        subtext: Tr.tr("Restart xdg-desktop-portal, for an app still showing the old dialogs")
+        subtext: Tr.tr("Restart xdg-desktop-portal, for an app still showing the GTK dialogs")
         disabled: Wormhole.busy
         onClicked: Wormhole.restart()
     }
