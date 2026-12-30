@@ -136,7 +136,18 @@ fetch() {
         mkdir -p "$(dirname "$PLUGINS_DIR")"
         git clone --depth 1 --quiet "$REPO_URL" "$PLUGINS_DIR" || fail "Could not fetch $REPO_URL"
     fi
-    [[ -x $PLUGINS_DIR/sddm/install-theme.sh ]] || fail "$PLUGINS_DIR has no sddm/install-theme.sh"
+    [[ -x $(theme_plugins)/sddm/install-theme.sh ]] || fail "$(theme_plugins) has no sddm/install-theme.sh"
+}
+
+# Where the theme's files are: a checkout of the plugins' own has sddm/ at its root,
+# and a clone of the one repository has the plugins a level down, under plugins/.
+# Resolved every time it is asked, so it is right whatever the checkout is
+theme_plugins() {
+    if [[ ! -x $PLUGINS_DIR/sddm/install-theme.sh && -x $PLUGINS_DIR/plugins/sddm/install-theme.sh ]]; then
+        printf '%s' "$PLUGINS_DIR/plugins"
+    else
+        printf '%s' "$PLUGINS_DIR"
+    fi
 }
 
 # install-theme.sh puts back whatever its flags say, so every run passes the full state:
@@ -177,7 +188,7 @@ apply() {
     [[ -d $PLUGINS_DIR/.git ]] || fetch
     mapfile -t flags < <(theme_flags "$fingerprint" "$network")
     theme_current && flags+=(--current)
-    as_root --root-install "$PLUGINS_DIR" "${flags[@]}" "$@"
+    as_root --root-install "$(theme_plugins)" "${flags[@]}" "$@"
     paint
 }
 
@@ -263,7 +274,7 @@ case "${1:-}" in
         fetch
         # a fingerprint is left as pam has it; the Wi-Fi chip is on unless it was switched off
         mapfile -t flags < <(theme_flags "" "$(theme_installed && ! network_on && echo off || echo on)")
-        as_root --root-install "$PLUGINS_DIR" --current "${flags[@]}"
+        as_root --root-install "$(theme_plugins)" --current "${flags[@]}"
         paint
         say "Installed. It shows the next time sddm starts, at the next boot."
         ;;
@@ -302,7 +313,7 @@ case "${1:-}" in
         ;;
     --preview)
         [[ -d $PLUGINS_DIR/.git ]] || fetch
-        exec "$PLUGINS_DIR/sddm/preview.sh"
+        exec "$(theme_plugins)/sddm/preview.sh"
         ;;
     --root-install)
         shift
