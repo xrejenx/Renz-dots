@@ -124,7 +124,9 @@ QSet<QString> ObjectNode::loadFromJson(const QJsonObject& json, QList<Diagnostic
 
         if (!desc) {
             const auto path = pathFor(key);
-            qCWarning(lcSettings) << "Unknown option" << path;
+            // Debug only: keys written by another version are expected in a user's file, and the
+            // diagnostic below still shows them in the settings UI
+            qCDebug(lcSettings) << "Unknown option" << path;
             diagnostics << Diagnostic{
                 .type = DiagnosticType::UnknownOption,
                 .option = path,
