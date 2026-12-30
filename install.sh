@@ -630,11 +630,14 @@ choice_rows() {
     esac
 }
 
-# The one CLI editor that is picked: --cli-editor, else the one among the components, else the default
+# The one CLI editor that is picked: --cli-editor, else the one among the components, else one
+# that is installed already (so a machine with nvim on it does not gain micro alongside it),
+# else the default
 cli_editor_choice() {
     local e
     [[ -n $CLI_EDITOR ]] && { echo "$CLI_EDITOR"; return 0; }
     for e in "${CLI_EDITORS[@]}"; do in_list "$e" "$COMPONENTS" && { echo "$e"; return 0; }; done
+    for e in "${CLI_EDITORS[@]}"; do command -v "$e" >/dev/null && { echo "$e"; return 0; }; done
     echo micro
 }
 
