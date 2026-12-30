@@ -164,11 +164,6 @@ hooks.post_update = ["python3 ${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch/render
 src = "fastfetch"
 dest = "$XDG_CONFIG_HOME/fastfetch"
 
-
-[[groups.members.entries]]
-src = "micro"
-dest = "$XDG_CONFIG_HOME/micro"
-
 [[groups]]
 name = "themes"
 label = "Themes"
@@ -227,13 +222,8 @@ dest = "$XDG_CONFIG_HOME/VSCodium/User/keybindings.json"
 src = "vscode/flags.conf"
 dest = "$XDG_CONFIG_HOME/codium-flags.conf"
 
-[[groups.members.entries]]
-src = "vscode/flags.conf"
-dest = "$XDG_CONFIG_HOME/code-flags.conf"
-
-
-
-# Exactly one of these: install.sh picks it (--cli-editor), and only its package is installed
+# Exactly one CLI editor: the manifest's default is the one installed, and the cli's own
+# configure page changes it
 [[groups]]
 name = "cli_editor"
 label = "CLI editor"
