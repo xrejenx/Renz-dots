@@ -74,11 +74,19 @@ Item {
     Loader {
         id: content
 
+        // Kept once it has been built. Unloading it when the launcher closed meant every open
+        // built the page again from scratch, on the GUI thread, which stalled the start of the
+        // open animation
+        property bool built: false
+        // Set a turn later: doing it from the load itself re-evaluated the active binding while
+        // the Loader was still loading, which Qt reported as a binding loop
+        onLoaded: Qt.callLater(() => built = true)
+
         x: (parent.width - width) / 2
         // Flush with the wrapper's inner edge: the panel's far side from the screen edge it hangs from
         y: root.atTop ? parent.height - height : 0
 
-        active: root.shouldBeActive || root.visible
+        active: built || root.shouldBeActive || root.visible
 
         sourceComponent: Content {
             screenState: root.screenState
