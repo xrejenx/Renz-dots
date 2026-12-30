@@ -412,6 +412,42 @@ Singleton {
         }
     }
 
+    function isMirroredSpec(spec: var): bool {
+        const target = String(spec?.mirror ?? "none");
+        return target !== "none" && target !== "";
+    }
+
+    // A switched off or mirrored output has no place of its own in the desktop: it takes
+    // no part in where the arrangement starts and is never moved for it
+    function hasOwnPlace(spec: var): bool {
+        return !!spec && !(spec.disabled ?? false) && !root.isMirroredSpec(spec);
+    }
+
+    // The same rule as normalizeOrigin, over saved specs. Everything that is saved or
+    // re-sent starts at 0x0, whatever Hyprland last reported: a snapshot from before a
+    // move was applied, or a state file from before this rule, would otherwise put the
+    // only enabled display at 0x1080 with nothing at the origin, where Hyprland anchors
+    // the desktop. Must match load_monitors in hypr/hyprland.lua, which applies it too
+    function normalizeSpecs(specs: var): var {
+        let minX = Infinity;
+        let minY = Infinity;
+        for (let i = 0; i < specs.length; i++) {
+            if (!root.hasOwnPlace(specs[i]))
+                continue;
+            minX = Math.min(minX, Math.round(specs[i].x ?? 0));
+            minY = Math.min(minY, Math.round(specs[i].y ?? 0));
+        }
+        if (!isFinite(minX) || (minX === 0 && minY === 0))
+            return specs;
+        for (let i = 0; i < specs.length; i++) {
+            if (!root.hasOwnPlace(specs[i]))
+                continue;
+            specs[i].x = Math.round(specs[i].x ?? 0) - minX;
+            specs[i].y = Math.round(specs[i].y ?? 0) - minY;
+        }
+        return specs;
+    }
+
     // Always returns a usable layout: overlap-free, and connected in every case
     // reachable from the UI. Never bails out, so a drag always does something.
     function solveLayout(rects: var, pinnedId: int, dirX: int, dirY: int, normalize: bool): var {
@@ -666,12 +702,18 @@ Singleton {
         root.sendSpecs(specs);
     }
 
+    // Not from the cached snapshot: that is refreshed through a debounce and a poll
+    // that a second request can interrupt, so it can still hold the positions from
+    // before the last move and save a display back where it was moved from. The layout
+    // is read again once it has settled (the drift pass runs at 700 ms) and written
+    // from that, anchored at the origin
     function saveCurrent(): void {
-        const specs = root.snapshotSpecs();
-        if (specs.length === 0)
-            return;
-        root.savedSpecs = specs;
-        storage.setText(JSON.stringify(specs, null, 2));
+        saveTimer.restart();
+    }
+
+    function writeSaved(specs: var): void {
+        root.savedSpecs = root.normalizeSpecs(specs);
+        storage.setText(JSON.stringify(root.savedSpecs, null, 2));
     }
 
     function rememberForReload(): void {
@@ -684,7 +726,7 @@ Singleton {
                         spec.refreshRate = orig;
                 }
             }
-            root.savedSpecs = specs;
+            root.savedSpecs = root.normalizeSpecs(specs);
         }
     }
 
@@ -1091,7 +1133,11 @@ Singleton {
             if (specs.length === 0)
                 return;
 
+            // A switched off output has no position to drift from: its spec carries
+            // none, and comparing against that reads as drift every time
             const drift = specs.filter(spec => {
+                if (spec.disabled)
+                    return false;
                 const mon = root.findMonitorByName(spec.name);
                 return mon && (Math.round(mon.x ?? 0) !== Math.round(spec.x) || Math.round(mon.y ?? 0) !== Math.round(spec.y));
             });
@@ -1153,7 +1199,7 @@ Singleton {
             try {
                 const data = JSON.parse(text());
                 if (Array.isArray(data))
-                    root.savedSpecs = data;
+                    root.savedSpecs = root.normalizeSpecs(data);
             } catch (e) {
                 console.error("Monitors: failed to parse saved layout", e);
             }
@@ -1166,6 +1212,31 @@ Singleton {
 
         interval: 1500
         onTriggered: root.restoreSaved()
+    }
+
+    Timer {
+        id: saveTimer
+
+        interval: 800
+        onTriggered: saveReader.running = true
+    }
+
+    // `all` keeps the switched off outputs, which have to stay in the saved layout
+    Process {
+        id: saveReader
+
+        command: ["hyprctl", "monitors", "all", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const specs = JSON.parse(text).filter(m => m).map(m => root.specFor(m, ({})));
+                    if (specs.length > 0)
+                        root.writeSaved(specs);
+                } catch (e) {
+                    console.error("Monitors: could not read the layout to save it", e);
+                }
+            }
+        }
     }
 
     Connections {
