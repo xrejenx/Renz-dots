@@ -29,9 +29,11 @@ fi
 # Same checks install.sh itself makes, done here too so a clone (the assets folder alone
 # makes this a real download) isn't wasted on a machine that was going to fail anyway.
 if command -v pacman >/dev/null; then
-    # -Syu, not -S: an install whose package list is a few days old asks the mirrors for
-    # versions they no longer have, and Arch does not support a half-updated system anyway
-    PKG_INSTALL=(sudo pacman -Syu --needed --noconfirm)
+    # -S, not -Syu: an install is not a system upgrade. Only what is missing is installed, from
+    # the package list the machine already has, so nothing else is downloaded or changed. When
+    # that list is too old for the mirrors (pacman then says a file could not be found, 404),
+    # update by hand first: sudo pacman -Syu
+    PKG_INSTALL=(sudo pacman -S --needed --noconfirm)
 elif command -v dnf >/dev/null; then
     PKG_INSTALL=(sudo dnf install -y)
 else

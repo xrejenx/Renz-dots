@@ -607,18 +607,18 @@ if (( ${#PICKED[@]} )); then
     echo "==> Also, for the features you asked for: ${PICKED[*]}"
 fi
 echo
-# -Syu, not -S. Arch does not support installing into a half-updated system:
-# pulling one package from a newer repo than the rest gives you errors like
-# "installing libpipewire breaks dependency 'libpipewire=<older>' required by
-# pipewire", because the rest of that stack is still pinned to the old version.
-# The question below is the one yes for all of it, so pacman is not asked again; with
-# the providers picked above it has nothing left to ask, and a conflict it cannot
-# settle on its own still stops it (--noconfirm answers no to removing anything).
-echo "==> Arch cannot install into a half-updated system, so this brings the"
-echo "    system up to date first."
-echo
-if confirm "Update the system and install these?"; then
-    sudo pacman -Syu --needed --noconfirm "${REPO_PKGS[@]}"
+# -S, not -Syu: installing the shell is not a system upgrade, and nobody asked for hundreds of
+# megabytes of updates to go with it. Only what is missing is installed, from the package list
+# the machine already has. The question below is the one yes for all of it, so pacman is not
+# asked again; with the providers picked above it has nothing left to ask, and a conflict it
+# cannot settle on its own still stops it (--noconfirm answers no to removing anything). A list
+# too old for the mirrors shows as a 404 on one package: the fix is to update by hand first
+# (sudo pacman -Syu), not to upgrade the whole machine from in here.
+if confirm "Install these?"; then
+    if ! sudo pacman -S --needed --noconfirm "${REPO_PKGS[@]}"; then
+        echo "==> pacman did not get through. When it says a package could not be found (404),"
+        echo "    the package list is older than the mirrors: sudo pacman -Syu, then run this again."
+    fi
 else
     echo "==> Skipped repo packages. You'll need to install these manually:"
     printf '    %s\n' "${REPO_PKGS[@]}"

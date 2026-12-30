@@ -126,7 +126,9 @@ hooks.post_enable = ["xdg-user-dirs-update"]
 [[groups]]
 name = "terminal"
 label = "Terminal"
-default = ["fish", "foot", "starship", "fastfetch", "btop", "micro"]
+# foot is on only when it is the terminal picked on the Apps page (--apps foot); the
+# CLI editor is picked the same way, in the cli_editor group
+default = ["fish", "starship", "fastfetch"]
 
 [[groups.members]]
 name = "fish"
@@ -162,39 +164,10 @@ hooks.post_update = ["python3 ${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch/render
 src = "fastfetch"
 dest = "$XDG_CONFIG_HOME/fastfetch"
 
-[[groups.members]]
-name = "btop"
-packages = ["btop"]
-hooks.post_enable = ["killall -USR2 btop 2>/dev/null || true"]
-hooks.post_update = ["killall -USR2 btop 2>/dev/null || true"]
-[[groups.members.entries]]
-src = "btop"
-dest = "$XDG_CONFIG_HOME/btop"
 
-[[groups.members]]
-name = "micro"
-packages = ["micro"]
 [[groups.members.entries]]
 src = "micro"
 dest = "$XDG_CONFIG_HOME/micro"
-
-[[groups]]
-name = "apps"
-label = "Apps"
-default = ["firefox"]
-
-[[groups.members]]
-name = "firefox"
-packages = ["firefox", "local:packages/caelestia-firefox-theme"]
-# Makes a profile for the entries below to land in. Runs after every package step now, not only on
-# install, which changes nothing once a profile is there
-hooks.post_packages = ["bash $CAELESTIA_DOTS/firefox/init_firefox.sh"]
-[[groups.members.entries]]
-src = "firefox/userChrome.css"
-dest = "$HOME/.mozilla/firefox/*.default*/chrome/userChrome.css"
-[[groups.members.entries]]
-src = "firefox/user.js"
-dest = "$HOME/.mozilla/firefox/*.default*/user.js"
 
 [[groups]]
 name = "themes"
@@ -254,28 +227,19 @@ dest = "$XDG_CONFIG_HOME/VSCodium/User/keybindings.json"
 src = "vscode/flags.conf"
 dest = "$XDG_CONFIG_HOME/codium-flags.conf"
 
-[[groups.members]]
-name = "vscode"
-packages = ["code"]
-hooks.post_enable = [
-    "code --install-extension $CAELESTIA_DOTS/vscode/caelestia-vscode-integration/caelestia-vscode-integration-*.vsix",
-]
-[[groups.members.entries]]
-src = "vscode/settings.json"
-dest = "$XDG_CONFIG_HOME/Code/User/settings.json"
-[[groups.members.entries]]
-src = "vscode/keybindings.json"
-dest = "$XDG_CONFIG_HOME/Code/User/keybindings.json"
 [[groups.members.entries]]
 src = "vscode/flags.conf"
 dest = "$XDG_CONFIG_HOME/code-flags.conf"
 
-[[groups.members]]
-name = "zed"
-packages = ["zed"]
-[[groups.members.entries]]
-src = "zed"
-dest = "$XDG_CONFIG_HOME/zed"
+
+
+# Exactly one of these: install.sh picks it (--cli-editor), and only its package is installed
+[[groups]]
+name = "cli_editor"
+label = "CLI editor"
+default = ["micro"]
+min = 1
+max = 1
 
 [[groups.members]]
 name = "nvim"
@@ -286,6 +250,21 @@ dest = "$XDG_CONFIG_HOME/nvim/colors/caelestia.lua"
 [[groups.members.entries]]
 src = "nvim/lua/plugins/caelestia.lua"
 dest = "$XDG_CONFIG_HOME/nvim/lua/plugins/caelestia.lua"
+
+[[groups.members]]
+name = "vim"
+packages = ["vim"]
+
+[[groups.members]]
+name = "micro"
+packages = ["micro"]
+[[groups.members.entries]]
+src = "micro"
+dest = "$XDG_CONFIG_HOME/micro"
+
+[[groups.members]]
+name = "nano"
+packages = ["nano"]
 
 [[groups]]
 name = "extras"
@@ -317,24 +296,11 @@ packages = ["uwsm"]
 src = "uwsm"
 dest = "$XDG_CONFIG_HOME/uwsm"
 
-[[groups.members]]
-name = "zen"
-packages = ["zen-browser-bin"]
+
 
 [[groups.members]]
-name = "obsidian"
-packages = ["obsidian"]
-hooks.post_enable = ["python3 ${XDG_CONFIG_HOME:-$HOME/.config}/obsidian/render.py >/dev/null || true"]
-hooks.post_update = ["python3 ${XDG_CONFIG_HOME:-$HOME/.config}/obsidian/render.py >/dev/null || true"]
-[[groups.members.entries]]
-src = "obsidian/render.py"
-dest = "$XDG_CONFIG_HOME/obsidian/render.py"
-
-[[groups.members]]
-name = "youtube-music"
-packages = ["pear-desktop-bin"] # what YouTube Music's desktop app is called now
-hooks.post_enable = ["python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/YouTube Music/themes/render.py\" >/dev/null || true"]
-hooks.post_update = ["python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/YouTube Music/themes/render.py\" >/dev/null || true"]
-[[groups.members.entries]]
-src = "youtube-music/themes/render.py"
-dest = "$XDG_CONFIG_HOME/YouTube Music/themes/render.py"
+# The runtime only: the release itself is the latest one, put under ~/.local by sung/install.sh
+name = "sung"
+packages = ["ffmpeg", "yt-dlp", "python-ytmusicapi", "libpipewire", "alsa-lib"]
+hooks.post_enable = ["bash $CAELESTIA_DOTS/sung/install.sh"]
+hooks.post_update = ["bash $CAELESTIA_DOTS/sung/install.sh"]

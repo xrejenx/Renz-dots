@@ -16,14 +16,17 @@
 #   ./install.sh --modules 'plugin;shell'  # build only these (default: extras;plugin;shell)
 #   ./install.sh --with login-screen    # also install an add-on (repeatable, or comma separated)
 #   ./install.sh --with keybinds        # these dotfiles: Hyprland config, keybinds and app themes
-#   ./install.sh --with wormhole        # AstraSuite's Material 3 desktop portals, built into ~/.local
+#   ./install.sh --portals wormhole      # Wormhole's Material 3 portals, built into ~/.local (GTK is the default)
+#   ./install.sh --sddm-wayland           # the login screen on Wayland, the default (--sddm-x11 for X11)
+#   ./install.sh --sddm-output DP-1       # the display the login screen is shown on
 #   ./install.sh --with all             # every add-on
 #   ./install.sh --without login-screen # drop one again
 #   ./install.sh --list-addons          # what the add-ons are, one per line
-#   ./install.sh --apps foot,firefox    # also install these apps ('all', or '' for none)
+#   ./install.sh --apps nautilus,kitty  # also install these apps ('all', or '' for none); one file manager and one terminal at most
 #   ./install.sh --list-apps            # what the apps are, one per line
 #   ./install.sh --shell-dir DIR        # where the shell checkout is (default ~/novae)
-#   ./install.sh --components zen,obsidian  # optional dotfiles components ('all', or '' for none)
+#   ./install.sh --components spotify,discord  # optional dotfiles components ('all', or '' for none)
+#   ./install.sh --cli-editor micro      # the one CLI editor that is installed: nvim, vim, micro or nano
 #   ./install.sh --features ocr,fonts   # only these optional dependency groups ('all' for every one)
 #   ./install.sh --features ''          # required dependencies only
 #   ./install.sh --list-features        # what the groups are, one per line
@@ -87,13 +90,22 @@ ASSUME_YES=false
 # one anonymous ping per machine, to count installs; --no-ping turns it off
 PING=true
 MODULES=""
+# the login screen: on Wayland (the default) or X11, and on the display named, when one is
+SDDM_WAYLAND=true
+SDDM_OUTPUT=""
+# gtk | wormhole: what draws the file chooser and the desktop portals
+PORTALS=""
+PORTALS_SET=false
+# nvim | vim | micro | nano, the one CLI editor that is installed
+CLI_EDITOR=""
+CLI_EDITORS=(nvim vim micro nano)
 
 # --- Add-ons ---
 # One entry per optional piece. Keep the functions below in step: --list-addons
 # prints from them and the installer window builds its switches from that, so a
 # new add-on needs no second list anywhere. Not the same thing as the "extras"
 # build module, which is part of the shell itself.
-ADDONS=(login-screen keybinds wormhole)
+ADDONS=(login-screen keybinds)
 
 # the theme sddm shows now, or nothing: the last file to set one wins
 sddm_theme() {
@@ -110,7 +122,10 @@ addon_label() {
     case "$1" in
         login-screen) echo "SDDM login screen" ;;
         keybinds) echo "Dotfiles and keybinds" ;;
-        wormhole) echo "Desktop portals (Wormhole)" ;;
+        sddm-wayland) echo "(Wayland)" ;;
+        sddm-auto) echo "Automatic" ;;
+        gtk) echo "GTK (stable)" ;;
+        wormhole) echo "Wormhole" ;;
         *) echo "$1" ;;
     esac
 }
@@ -127,7 +142,10 @@ addon_summary() {
             esac
             ;;
         keybinds) echo "The Hyprland config with a key for every feature, a terminal and the app themes" ;;
-        wormhole) echo "Builds AstraSuite's Wormhole portal backend into ~/.local and selects it for desktop portals" ;;
+        sddm-wayland) echo "Runs the login screen on Wayland, through labwc, rather than on X11" ;;
+        sddm-auto) echo "Whichever display sddm picks itself" ;;
+        gtk) echo "The file chooser GTK draws: stable, and the dotfiles bring it. Selected in portals.conf" ;;
+        wormhole) echo "AstraSuite's Material 3 portal dialogs, built into ~/.local and selected for the file chooser" ;;
         *) echo "" ;;
     esac
 }
@@ -137,27 +155,124 @@ addon_paths() {
     case "$1" in
         login-screen) echo "/usr/share/sddm/themes/novae, /etc/sddm.conf.d, /etc/systemd/system/caelestia-sddm-net.{service,timer}" ;;
         keybinds) echo "~/.config (what it replaces is backed up to ~/.local/state/caelestia/backups first), ~/.config/caelestia/dots.json and config.json" ;;
+        gtk) echo '~'"/.config/xdg-desktop-portal/portals.conf" ;;
         wormhole) echo "~/.local/bin/wormhole, ~/.local/share/xdg-desktop-portal, ~/.config/xdg-desktop-portal/portals.conf" ;;
         *) echo "" ;;
     esac
+}
+
+# -- sddm_outputs; the connected displays, "name<TAB>description" a line. The theme's own
+# script first, then what Hyprland knows, then the kernel's: a display that is plugged in but
+# off is still a place the login screen can be shown
+sddm_outputs() {
+    local script="$PLUGINS_DIR/sddm/sddm-outputs.sh" d out
+    if [[ -f $script ]]; then
+        out=$(bash "$script" 2>/dev/null) && [[ -n $out ]] && { printf '%s\n' "$out"; return 0; }
+    fi
+    if command -v hyprctl >/dev/null && command -v python3 >/dev/null; then
+        out=$(hyprctl -j monitors 2>/dev/null | python3 -c 'import json, sys
+for m in json.load(sys.stdin):
+    print(m["name"], m.get("description", "").partition(" (")[0], sep="\t")' 2>/dev/null) &&
+            [[ -n $out ]] && { printf '%s\n' "$out"; return 0; }
+    fi
+    for d in /sys/class/drm/card*-*/; do
+        [[ -r $d/status && $(<"$d/status") == connected ]] || continue
+        printf '%s\t\n' "$(basename "${d%/}" | sed 's/^card[0-9]*-//')"
+    done
+    return 0
+}
+
+# the title of a section of one choice, as both fronts show it above its options
+section_title() {
+    case "$1" in
+        sddm-output) echo "Show the login screen on" ;;
+        portals) echo "File chooser and portals" ;;
+        cli-editor) echo "CLI editor" ;;
+        apps:fileManager) echo "File manager" ;;
+        apps:terminal) echo "Terminal" ;;
+    esac
+}
+
+portals_set() {
+    case "$1" in
+        gtk | wormhole) PORTALS=$1; PORTALS_SET=true ;;
+        *) echo "--portals must be 'gtk' or 'wormhole', got '$1'" >&2; exit 2 ;;
+    esac
+}
+
+cli_editor_set() {
+    [[ " ${CLI_EDITORS[*]} " == *" $1 "* ]] || { echo "--cli-editor must be one of ${CLI_EDITORS[*]}, got '$1'" >&2; exit 2; }
+    CLI_EDITOR=$1
+}
+
+# --- File chooser and portals ---
+# Exactly one of two. GTK draws the file chooser, and the dotfiles bring it; Wormhole is
+# AstraSuite's Material 3 portal backend, built into ~/.local. --with wormhole still names the
+# second, as it did when it was an add-on of its own
+PORTALS_MARK="# Written by novae for the GTK file chooser"
+portals_now() {
+    local file="${XDG_CONFIG_HOME:-$HOME/.config}/xdg-desktop-portal/portals.conf"
+    if [[ -f $file ]] && grep -Eq '^[[:space:]]*[^#;]*wormhole' "$file"; then echo wormhole; else echo gtk; fi
+}
+
+# GTK: the package is there (the dotfiles bring it, and without them it is put in here) and
+# portals.conf says so for the file chooser. A Wormhole selection is switched back; a file of
+# the user's own is left alone
+install_portals_gtk() {
+    local dir="${XDG_CONFIG_HOME:-$HOME/.config}/xdg-desktop-portal"
+    local file="$dir/portals.conf"
+    caelestia_pkg_installed xdg-desktop-portal-gtk || caelestia_pkg_install_quiet xdg-desktop-portal-gtk ||
+        echo "WARNING: xdg-desktop-portal-gtk was not installed, so there may be no file chooser."
+    mkdir -p "$dir"
+    # what Wormhole's install set aside was the user's own: it goes back first
+    [[ -f $file.bak-wormhole ]] && mv "$file.bak-wormhole" "$file"
+    if [[ ! -f $file ]] || grep -qF -e "$PORTALS_MARK" -e "# Written by novae for AstraSuite/Wormhole" \
+        -e "# Written by cykler-caelestia for AstraSuite/Wormhole" "$file"; then
+        printf '%s\n[preferred]\ndefault=hyprland;gtk\norg.freedesktop.impl.portal.FileChooser=gtk\n' "$PORTALS_MARK" > "$file"
+        echo "==> The file chooser is GTK's, as $file says"
+    else
+        echo "==> Your own $file is left as it is"
+    fi
+    systemctl --user stop xdg-desktop-portal-wormhole.service 2>/dev/null || true
+    systemctl --user restart xdg-desktop-portal.service 2>/dev/null ||
+        busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig >/dev/null 2>&1 || true
+}
+
+install_portals() {
+    [[ $PORTALS == wormhole ]] || { install_portals_gtk; return 0; }
+    echo "==> Building and installing Wormhole, the Material 3 desktop portal"
+    if [[ $DISTRO == fedora ]]; then
+        caelestia_pkg_install_quiet git cmake gcc-c++ qt6-qtsvg-devel glib2-devel wayland-devel wayland-protocols-devel
+    else
+        caelestia_pkg_install_quiet git cmake qt6-svg wayland wayland-protocols glib2 glib2-devel
+    fi
+    # the shell's own script, or the plugin's once it has moved out of the shell
+    local portal="$SHELL_DIR/assets/wormhole-portal.sh"
+    if [[ ! -f $portal ]]; then
+        fetch_plugins
+        portal="$PLUGINS_DIR/plugins/wormhole/wormhole-portal.sh"
+    fi
+    bash "$portal" --install
 }
 
 # --- Apps ---
 # Ordinary programs to go with the shell, for an account that has none yet. Like the add-ons,
 # the window builds its switches from this (--list-apps), and none is installed unless picked.
 #
-# command|label|summary|what it is to the keybinds|repo package|aur package|fedora package
+# command|label|summary|what it is to the keybinds|repo package|aur package|fedora package|section|the section's default|the section's title
+# Rows with a section are choices of one: exactly one of them is on, and its default is marked
 # The command is also the app's name on --apps. The repo package is tried first and the AUR one
 # is for where the repos do not have it (CachyOS carries some that Arch does not). An app with
 # nothing in the Fedora column is not offered there, and one that says source is built there
 # (see build_atlas).
 APPS=(
-    "atlas|Atlas file manager|Recommended, in the shell's colours, on Super + E|fileExplorer||astra-atlas|source"
-    "foot|Foot|The terminal, on Super + T|terminal|foot||foot"
-    "firefox|Firefox|The web browser, on Super + W|browser|firefox||firefox"
-    "codium|VSCodium|The code editor, on Super + C|editor|vscodium|vscodium-bin|"
+    "atlas|Atlas|Recommended, in the shell's colours, on Super + E|fileExplorer||astra-atlas|source|fileManager|1|File manager"
+    "nautilus|Nautilus|GNOME's file manager, on Super + E|fileExplorer|nautilus||nautilus|fileManager||File manager"
+    "kitty|Kitty|The terminal, on Super + T|terminal|kitty||kitty|terminal||Terminal"
+    "foot|Foot|The terminal, on Super + T|terminal|foot||foot|terminal|1|Terminal"
+    "alacritty|Alacritty|The terminal, on Super + T|terminal|alacritty||alacritty|terminal||Terminal"
+    "codium|VSCodium|The code editor, on Super + C|editor|vscodium|vscodium-bin||"
     "pwvucontrol|Volume control|Outputs, inputs and app volumes, on Ctrl + Alt + V|audioSettings|pwvucontrol|pwvucontrol|pavucontrol"
-    "btop|btop|A system monitor for the terminal||btop||btop"
     "mpv|mpv|Plays video and music||mpv||mpv"
     "loupe|Loupe|Opens pictures||loupe||loupe"
     "gnome-text-editor|Text Editor|Plain text and notes||gnome-text-editor||gnome-text-editor"
@@ -167,7 +282,7 @@ APPS=(
 KEY_APPS=(
     "terminal|kitty alacritty wezterm ghostty konsole gnome-terminal ptyxis xfce4-terminal xterm"
     "browser|firefox chromium google-chrome-stable brave zen-browser librewolf vivaldi epiphany"
-    "editor|codium code zed zeditor kate gnome-text-editor gedit mousepad"
+    "editor|codium zeditor kate gnome-text-editor gedit mousepad"
     "fileExplorer|atlas thunar dolphin nautilus nemo pcmanfm-qt pcmanfm"
     "audioSettings|pwvucontrol pavucontrol"
 )
@@ -265,17 +380,66 @@ WANTED_APPS=()
 APPS_NAMED=false
 
 apps_set() {
-    local name
+    local name g n a
     APPS_NAMED=true
     WANTED_APPS=()
     for name in ${1//,/ }; do
         if [[ $name == all ]]; then
-            WANTED_APPS=("${APPS[@]%%|*}")
+            for a in "${APPS[@]}"; do [[ -z $(app_field "${a%%|*}" 8) ]] && WANTED_APPS+=("${a%%|*}"); done
+            app_group_defaults
             return 0
         fi
         app_field "$name" 1 >/dev/null || { echo "Unknown app: $name (try --list-apps)" >&2; exit 2; }
         WANTED_APPS+=("$name")
     done
+    for g in $(app_sections); do
+        n=0
+        for name in "${WANTED_APPS[@]}"; do [[ $(app_field "$name" 8) == "$g" ]] && n=$((n + 1)); done
+        (( n > 1 )) && { echo "Only one $(section_title "apps:$g") at a time, not $(app_section_names "$g" | tr '\n' ' ')" >&2; exit 2; }
+    done
+    return 0
+}
+
+# the sections of one choice among the apps
+app_sections() {
+    local a seen=" "
+    for a in "${APPS[@]}"; do
+        g=$(app_field "${a%%|*}" 8)
+        [[ -n $g && $seen != *" $g "* ]] && { echo "$g"; seen+="$g "; }
+    done
+}
+
+app_section_names() {
+    local a
+    for a in "${APPS[@]}"; do [[ $(app_field "${a%%|*}" 8) == "$1" ]] && echo "${a%%|*}"; done
+}
+
+app_chosen() { [[ " ${WANTED_APPS[*]+"${WANTED_APPS[*]}"} " == *" $1 "* ]]; }
+
+# What a section starts out as when nothing named it: what is installed already, else what the
+# keybinds need (the suggested one), else the section's default
+app_group_defaults() {
+    local g a name
+    for g in $(app_sections); do
+        for a in "${APPS[@]}"; do
+            name=${a%%|*}
+            [[ $(app_field "$name" 8) == "$g" ]] && app_offered "$name" && app_installed "$name" && { WANTED_APPS+=("$name"); continue 2; }
+        done
+        # the one the keybinds suggest, the section's own default first among them
+        for a in "${APPS[@]}"; do
+            name=${a%%|*}
+            [[ $(app_field "$name" 8) == "$g" && $(app_field "$name" 9) == 1 ]] && app_offered "$name" && app_suggested "$name" && { WANTED_APPS+=("$name"); continue 2; }
+        done
+        for a in "${APPS[@]}"; do
+            name=${a%%|*}
+            [[ $(app_field "$name" 8) == "$g" ]] && app_offered "$name" && app_suggested "$name" && { WANTED_APPS+=("$name"); continue 2; }
+        done
+        for a in "${APPS[@]}"; do
+            name=${a%%|*}
+            [[ $(app_field "$name" 8) == "$g" && $(app_field "$name" 9) == 1 ]] && app_offered "$name" && WANTED_APPS+=("$name")
+        done
+    done
+    return 0
 }
 
 # --- What is asked ---
@@ -289,8 +453,9 @@ load_components() {
     (( ${#OPTIONAL_COMPONENTS[@]} )) && return 0
     mapfile -t OPTIONAL_COMPONENTS < <(python3 -c 'import sys, tomllib
 for g in tomllib.load(open(sys.argv[1], "rb"))["groups"]:
-    if g["name"] == "aur_helper": continue
+    if g["name"] in ("aur_helper", "cli_editor"): continue
     for m in g.get("members", []):
+        if m["name"] == "foot": continue
         if m["name"] not in g.get("default", []): print(m["name"], " ".join(m.get("packages", [])), sep="|")' \
         "$SRC/manifest.toml" 2>/dev/null)
 }
@@ -300,9 +465,12 @@ for g in tomllib.load(open(sys.argv[1], "rb"))["groups"]:
 component_label() {
     case "$1" in
         vscodium) echo "VSCodium" ;;
-        vscode) echo "Code - OSS" ;;
         zed) echo "Zed" ;;
         nvim) echo "Neovim" ;;
+        vim) echo "Vim" ;;
+        micro) echo "micro" ;;
+        nano) echo "nano" ;;
+        sung) echo "Sung" ;;
         spotify) echo "Spotify" ;;
         discord) echo "Discord" ;;
         todoist) echo "Todoist" ;;
@@ -316,16 +484,17 @@ component_label() {
 
 component_summary() {
     case "$1" in
-        vscodium | vscode) echo "The editor, its settings and an extension that follows your colours" ;;
+        vscodium) echo "The editor, its settings and an extension that follows your colours" ;;
         zed) echo "The editor and its settings" ;;
-        nvim) echo "The editor and a colour scheme that follows your colours" ;;
+        nvim) echo "The command-line editor, with a colour scheme that follows your colours" ;;
         spotify) echo "Spotify, themed with Spicetify" ;;
         discord) echo "Equibop, a Discord client that takes themes" ;;
         todoist) echo "The to-do app, for the special workspace on Super + R" ;;
         uwsm) echo "Runs Hyprland as a systemd session" ;;
         zen) echo "The browser, themed along with Firefox" ;;
         obsidian) echo "The notes app, and a novae theme in every vault" ;;
-        youtube-music) echo "Pear Desktop, and a caelestia.css theme to pick in it" ;;
+        vim | micro | nano) echo "The command-line editor" ;;
+        sung) echo "Sung, a native YouTube Music player: its latest release, under ~/.local" ;;
         *) echo "$2" ;;
     esac
 }
@@ -335,11 +504,11 @@ components_now() {
     python3 - "$SRC/manifest.toml" "${XDG_CONFIG_HOME:-$HOME/.config}/caelestia/dots.json" 2>/dev/null <<'PY3' || true
 import json, sys, tomllib
 with open(sys.argv[1], "rb") as f:
-    groups = {g["name"]: g for g in tomllib.load(f)["groups"] if g["name"] != "aur_helper"}
+    groups = {g["name"]: g for g in tomllib.load(f)["groups"] if g["name"] not in ("aur_helper", "cli_editor")}
 with open(sys.argv[2]) as f:
     have = json.load(f).get("groups", {})
 print(",".join(m["name"] for n, g in groups.items() for m in g.get("members", [])
-               if m["name"] in have.get(n, []) and m["name"] not in g.get("default", [])))
+               if m["name"] in have.get(n, []) and m["name"] not in g.get("default", []) and m["name"] != "foot"))
 PY3
 }
 
@@ -361,9 +530,13 @@ settle_defaults() {
         done < <("$SRC/install-deps.sh" --list-features)
         FEATURES_SET=true
     fi
+    if ! $PORTALS_SET; then
+        PORTALS=$(portals_now)
+        PORTALS_SET=true
+    fi
     if ! $APPS_NAMED; then
         WANTED_APPS=()
-        app_offered atlas && ! app_installed atlas && WANTED_APPS+=(atlas)
+        app_group_defaults
     fi
     if ! $COMPONENTS_SET; then
         COMPONENTS=$(components_now)
@@ -371,23 +544,55 @@ settle_defaults() {
 }
 
 # -- choice_rows <step>; one line a choice, tab separated:
-#   step, id, label, summary, on, installed already, comes with the dotfiles, on with the dotfiles
-# "on" is how it starts out; the last two hold only while the dotfiles are picked
+#   step, id, label, summary, on, installed already, comes with the dotfiles, on with the dotfiles,
+#   kind (switch | radio), the section a radio option belongs to, that section's title, and the
+#   row of the same step that has to be on for this one to show (empty for most)
+# "on" is how it starts out; the three after it hold only while the dotfiles are picked. A
+#   section has exactly one option on. Both fronts ask from here: the window reads --list-choices
 choice_rows() {
-    local e name label summary on installed with auto wanted
+    local e name label summary on installed with auto wanted kind group title need
+    local -a outs=()
     case "$1" in
         addons)
             for e in "${ADDONS[@]}"; do
                 on=0
                 addon_wanted "$e" && on=1
-                printf 'addons\t%s\t%s\t%s\t%s\t0\t0\t0\n' "$e" "$(addon_label "$e")" "$(addon_summary "$e")" "$on"
+                printf 'addons\t%s\t%s\t%s\t%s\t0\t0\t0\tswitch\t\t\t\n' "$e" "$(addon_label "$e")" "$(addon_summary "$e")" "$on"
+            done
+            # the login screen's own options. They are printed whatever its switch says, and
+            # whoever asks hides them until it is on (the last column names the row they need)
+            on=0
+            $SDDM_WAYLAND && on=1
+            printf 'addons\tsddm-wayland\t%s\t%s\t%s\t0\t0\t0\tswitch\t\t\tlogin-screen\n' \
+                "$(addon_label sddm-wayland)" "$(addon_summary sddm-wayland)" "$on"
+            mapfile -t outs < <(sddm_outputs)
+            if (( ${#outs[@]} )); then
+                on=0
+                [[ -z $SDDM_OUTPUT ]] && on=1
+                printf 'addons\tsddm-auto\t%s\t%s\t%s\t0\t0\t0\tradio\tsddm-output\t%s\tlogin-screen\n' \
+                    "$(addon_label sddm-auto)" "$(addon_summary sddm-auto)" "$on" "$(section_title sddm-output)"
+                for e in "${outs[@]}"; do
+                    name=${e%%$'\t'*}
+                    label=${e#*$'\t'}
+                    [[ -n $label ]] || label="A connected display"
+                    on=0
+                    [[ $name == "$SDDM_OUTPUT" ]] && on=1
+                    printf 'addons\t%s\t%s\t%s\t%s\t0\t0\t0\tradio\tsddm-output\t%s\tlogin-screen\n' \
+                        "$name" "$name" "$label" "$on" "$(section_title sddm-output)"
+                done
+            fi
+            for e in gtk wormhole; do
+                on=0
+                [[ $PORTALS == "$e" ]] && on=1
+                printf 'addons\t%s\t%s\t%s\t%s\t0\t0\t0\tradio\tportals\t%s\t\n' \
+                    "$e" "$(addon_label "$e")" "$(addon_summary "$e")" "$on" "$(section_title portals)"
             done
             ;;
         features)
             while IFS=$'\t' read -r name label summary _; do
                 on=0
                 in_list "$name" "$FEATURES" && on=1
-                printf 'features\t%s\t%s\t%s\t%s\t0\t0\t0\n' "$name" "$label" "$summary" "$on"
+                printf 'features\t%s\t%s\t%s\t%s\t0\t0\t0\tswitch\t\t\t\n' "$name" "$label" "$summary" "$on"
             done < <("$SRC/install-deps.sh" --list-features)
             ;;
         apps)
@@ -400,19 +605,48 @@ choice_rows() {
                 app_installed "$name" && installed=1
                 app_with_dots "$name" && with=1
                 ! $APPS_NAMED && app_suggested "$name" && auto=1
-                printf 'apps\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$(app_field "$name" 2)" "$(app_field "$name" 3)" \
-                    "$on" "$installed" "$with" "$auto"
+                group=$(app_field "$name" 8)
+                kind=switch
+                title=""
+                [[ -n $group ]] && { kind=radio; title=$(app_field "$name" 10); }
+                printf 'apps\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t\n' "$name" "$(app_field "$name" 2)" "$(app_field "$name" 3)" \
+                    "$on" "$installed" "$with" "$auto" "$kind" "$group" "$title"
             done
             ;;
         components)
             for e in "${OPTIONAL_COMPONENTS[@]+"${OPTIONAL_COMPONENTS[@]}"}"; do
                 name=${e%%|*} on=0
                 { in_list "$name" "$COMPONENTS" || [[ $COMPONENTS == all ]]; } && on=1
-                printf 'components\t%s\t%s\t%s\t%s\t0\t0\t0\n' "$name" "$(component_label "$name")" \
+                printf 'components\t%s\t%s\t%s\t%s\t0\t0\t0\tswitch\t\t\t\n' "$name" "$(component_label "$name")" \
                     "$(component_summary "$name" "${e#*|}")" "$on"
+            done
+            for e in "${CLI_EDITORS[@]}"; do
+                on=0
+                [[ $e == "$(cli_editor_choice)" ]] && on=1
+                printf 'components\t%s\t%s\t%s\t%s\t0\t0\t0\tradio\tcli-editor\t%s\t\n' "$e" "$(component_label "$e")" \
+                    "$(component_summary "$e" "")" "$on" "$(section_title cli-editor)"
             done
             ;;
     esac
+}
+
+# The one CLI editor that is picked: --cli-editor, else the one among the components, else the default
+cli_editor_choice() {
+    local e
+    [[ -n $CLI_EDITOR ]] && { echo "$CLI_EDITOR"; return 0; }
+    for e in "${CLI_EDITORS[@]}"; do in_list "$e" "$COMPONENTS" && { echo "$e"; return 0; }; done
+    echo micro
+}
+
+# The components as caelestia install is told them: the switches, then exactly one CLI editor
+# (foot is not a component here: the Apps page picks it)
+components_final() {
+    local e out=""
+    for e in ${COMPONENTS//,/ }; do
+        [[ " ${CLI_EDITORS[*]} " == *" $e "* || $e == foot ]] && continue
+        in_list "$e" "$out" || out+="${out:+,}$e"
+    done
+    printf '%s' "${out:+$out,}$(cli_editor_choice)"
 }
 
 # What the window draws: every choice, then what it has to say before it starts
@@ -433,56 +667,77 @@ list_choices() {
 PICKED=()
 ask_step() {
     local step=$1 title=$2
-    local -a ids=() labels=() sums=() on=() fixed=()
-    local id label sum is inst with auto n reply bad mark
-    # not split on tabs: bash runs those together, and an empty field would vanish
-    while IFS=$'\037' read -r _ id label sum is inst with auto; do
-        ids+=("$id") labels+=("$label") sums+=("$sum")
-        if [[ $inst == 1 ]]; then
-            fixed+=("already installed") is=1
-        elif [[ $with == 1 ]] && addon_wanted keybinds; then
-            fixed+=("comes with the dotfiles") is=1
-        else
-            fixed+=("")
-            [[ $auto == 1 ]] && addon_wanted keybinds && is=1
-        fi
-        on+=("$is")
-    done < <(choice_rows "$step" | tr '\t' '\037')
-    PICKED=()
-    (( ${#ids[@]} )) || return 0
-
+    # what is on, by id. The rows are read again every time round, since one row's switch can
+    # hide or show the rows after it
+    local -A on=() fixed=() kind=() group=()
+    local -a shown=()
+    local _ id label sum is inst with auto k g gtitle need n reply bad mark prev
     while true; do
+        shown=()
         echo
         echo "$title"
-        for n in "${!ids[@]}"; do
-            mark=" "
-            [[ ${on[n]} == 1 ]] && mark="x"
-            if [[ -n ${fixed[n]} ]]; then
-                printf '  [x]  -  %-27s %s\n' "${labels[n]}" "(${fixed[n]})"
+        prev=""
+        while IFS=$'\037' read -r _ id label sum is inst with auto k g gtitle need; do
+            [[ -n $id ]] || continue
+            [[ -n $need && ${on[$need]:-0} != 1 ]] && continue
+            [[ -n ${on[$id]+x} ]] || on[$id]=$is
+            kind[$id]=$k
+            group[$id]=$g
+            if [[ $inst == 1 ]]; then
+                fixed[$id]="already installed"
+                on[$id]=1
+            elif [[ $with == 1 ]] && addon_wanted keybinds; then
+                fixed[$id]="comes with the dotfiles"
+                on[$id]=1
             else
-                printf '  [%s] %2d  %-27s %s\n' "$mark" "$((n + 1))" "${labels[n]}" "${sums[n]}"
+                fixed[$id]=""
             fi
-        done
+            [[ $k == radio && $g != "$prev" ]] && printf '  %s:\n' "$gtitle"
+            prev=$g
+            shown+=("$id")
+            n=${#shown[@]}
+            if [[ $k == radio ]]; then
+                mark=" "
+                [[ ${on[$id]} == 1 ]] && mark="x"
+                printf '  (%s) %2d  %-27s %s%s\n' "$mark" "$n" "$label" "$sum" "${fixed[$id]:+  (${fixed[$id]})}"
+            elif [[ -n ${fixed[$id]} ]]; then
+                printf '  [x]  -  %-27s %s\n' "$label" "(${fixed[$id]})"
+            else
+                mark=" "
+                [[ ${on[$id]} == 1 ]] && mark="x"
+                printf '  [%s] %2d  %-27s %s\n' "$mark" "$n" "$label" "$sum"
+            fi
+        done < <(choice_rows "$step" | tr '\t' '\037')
+        PICKED=()
+        (( ${#shown[@]} )) || return 0
         reply=""
-        read -rp "Numbers to switch on or off, 'all' or 'none' [Enter to go on] " reply || reply=""
+        read -rp "Numbers to switch, 'all' or 'none' for the switches [Enter to go on] " reply || reply=""
         [[ -z ${reply//[[:space:],]/} ]] && break
         bad=""
         for n in ${reply//,/ }; do
             if [[ $n == all || $n == none ]]; then
-                for id in "${!ids[@]}"; do
-                    [[ -n ${fixed[id]} ]] && continue
-                    if [[ $n == all ]]; then on[id]=1; else on[id]=0; fi
+                for id in "${shown[@]}"; do
+                    [[ -n ${fixed[$id]} || ${kind[$id]} == radio ]] && continue
+                    if [[ $n == all ]]; then on[$id]=1; else on[$id]=0; fi
                 done
-            elif [[ $n =~ ^[1-9][0-9]?$ ]] && (( n <= ${#ids[@]} )) && [[ -z ${fixed[n - 1]} ]]; then
-                on[n - 1]=$((1 - on[n - 1]))
+            elif [[ $n =~ ^[1-9][0-9]?$ ]] && (( n <= ${#shown[@]} )) && [[ -z ${fixed[${shown[n - 1]-}]-} ]]; then
+                id=${shown[n - 1]}
+                if [[ ${kind[$id]} == radio ]]; then
+                    # one of a section: this one on, the others in it off
+                    for g in "${shown[@]}"; do [[ ${group[$g]} == "${group[$id]}" ]] && on[$g]=0; done
+                    on[$id]=1
+                else
+                    on[$id]=$((1 - on[$id]))
+                fi
             else
                 bad+=" $n"
             fi
         done
         [[ -n $bad ]] && echo "Nothing to switch at:$bad"
     done
-    for n in "${!ids[@]}"; do
-        [[ ${on[n]} == 1 && -z ${fixed[n]} ]] && PICKED+=("${ids[n]}")
+    PICKED=()
+    for id in "${shown[@]}"; do
+        [[ ${on[$id]} == 1 ]] && { [[ -z ${fixed[$id]} ]] || [[ ${kind[$id]} == radio ]]; } && PICKED+=("$id")
     done
     return 0
 }
@@ -496,7 +751,17 @@ ask_choices() {
     echo "The rest is up to you:"
     if ! $ADDONS_NAMED; then
         ask_step addons "Your system"
-        WANTED=("${PICKED[@]+"${PICKED[@]}"}")
+        WANTED=()
+        for id in "${PICKED[@]+"${PICKED[@]}"}"; do
+            case $id in
+                login-screen | keybinds) WANTED+=("$id") ;;
+                sddm-wayland) SDDM_WAYLAND=true ;;
+                gtk | wormhole) PORTALS=$id; PORTALS_SET=true ;;
+                sddm-auto) SDDM_OUTPUT="" ;;
+                *) SDDM_OUTPUT=$id ;;
+            esac
+        done
+        $SDDM_WAYLAND || echo "    (the login screen is on X11: to go back to Wayland, switch its Wayland row on again)"
     fi
     if $ASK_FEATURES && $INSTALL_DEPS; then
         ask_step features "Features"
@@ -560,6 +825,44 @@ if apps.get("explorer", ["thunar"]) == ["thunar"]:
 PY4
     if command -v xdg-mime >/dev/null && ! grep -qs '^inode/directory=' "$conf/mimeapps.list"; then
         xdg-mime default atlas.desktop inode/directory || true
+    fi
+    if [[ -f $conf/hypr/variables.lua ]] && ! addon_wanted keybinds; then
+        pick_default_apps "$conf/hypr/variables.lua" "$conf/caelestia/hypr-vars.lua"
+    fi
+    return 0
+}
+
+# An app the shell's own buttons open, in its config: only where the default is still set, so a
+# choice made in Nexus is kept. -- use_shell_app <key> <app> <the shell's default>
+use_shell_app() {
+    local conf="${XDG_CONFIG_HOME:-$HOME/.config}"
+    python3 - "$conf/caelestia/shell.json" "$1" "$2" "$3" <<'PY5' || echo "WARNING: could not set $2 as the shell's $1. Pick it in Nexus, under Apps."
+import json, os, sys
+
+path, key, app, default = sys.argv[1:]
+try:
+    with open(path) as f:
+        conf = json.load(f)
+except FileNotFoundError:
+    conf = {}
+apps = conf.setdefault("general", {}).setdefault("apps", {})
+if apps.get(key, [default]) == [default]:
+    apps[key] = [app]
+os.makedirs(os.path.dirname(path), exist_ok=True)
+with open(path + ".tmp", "w") as f:
+    json.dump(conf, f, indent=4, sort_keys=True)
+    f.write("\n")
+os.replace(path + ".tmp", path)
+PY5
+    return 0
+}
+
+# Nautilus in the places that open a folder, as Atlas is above
+use_nautilus() {
+    local conf="${XDG_CONFIG_HOME:-$HOME/.config}"
+    use_shell_app explorer nautilus thunar
+    if command -v xdg-mime >/dev/null; then
+        xdg-mime default org.gnome.Nautilus.desktop inode/directory || true
     fi
     if [[ -f $conf/hypr/variables.lua ]] && ! addon_wanted keybinds; then
         pick_default_apps "$conf/hypr/variables.lua" "$conf/caelestia/hypr-vars.lua"
@@ -637,10 +940,10 @@ write_dots_config() {
     if ! command -v paru >/dev/null && command -v yay >/dev/null; then
         helper=yay
     fi
-    python3 - "$SRC/manifest.toml" "$1" "$DOTS_URL" "$helper" "$COMPONENTS" <<'PY2'
+    python3 - "$SRC/manifest.toml" "$1" "$DOTS_URL" "$helper" "$COMPONENTS" "$FOOT_PICK" <<'PY2'
 import json, sys, tomllib
 
-manifest_path, out_path, url, helper, wanted = sys.argv[1:]
+manifest_path, out_path, url, helper, wanted, extra = sys.argv[1:]
 with open(manifest_path, "rb") as f:
     groups = tomllib.load(f).get("groups", [])
 
@@ -659,6 +962,9 @@ for name in filter(None, (n.strip() for n in wanted.split(","))):
     if owner[name] == "aur_helper":
         sys.exit(f"{name} is an AUR helper, which is not picked with --components: the one installed is used.")
     picks[owner[name]].add(name)
+# foot is a member that is on only when the Apps page chose it as the terminal
+if extra in owner:
+    picks[owner[extra]].add(extra)
 
 config = {
     "version": 1,
@@ -677,16 +983,31 @@ PY2
 # this) points the key at that instead. Only a hypr-vars.lua that is not there yet, or still
 # the empty one the config writes, is filled in; one with anything in it is the user's.
 pick_default_apps() {
-    local vars=$1 out=$2 key def found lines="" missing=""
+    local vars=$1 out=$2 key def found app e lines="" missing="" chosen=" "
     [[ -f $vars ]] || return 0
     if [[ -s $out ]] && [[ $(tr -d '[:space:]' < "$out") != "return{}" ]]; then
-        if [[ " ${WANTED_APPS[*]+"${WANTED_APPS[*]}"} " == *" atlas "* ]] && atlas_installed && grep -q 'fileExplorer' "$out" && ! grep -q '"atlas"' "$out"; then
-            echo "==> Your own $out is left alone. For Atlas on Super + E, add: fileExplorer = \"atlas\","
-        fi
+        for e in "${CHOSEN_APPS[@]+"${CHOSEN_APPS[@]}"}"; do
+            app=${e#*=}
+            key=${e%%=*}
+            app_runs "$app" && ! grep -q "\"$app\"" "$out" &&
+                echo "==> Your own $out is left alone. For $app on its key, add: $key = \"$app\","
+        done
         return 0
     fi
+    # What the Apps page chose where there is a choice (a terminal, a file manager, the editor):
+    # the key opens that, whatever else is installed. One that is not there yet is named all the
+    # same: it is what is being installed, and the key points at it before it exists
+    for e in "${CHOSEN_APPS[@]+"${CHOSEN_APPS[@]}"}"; do
+        key=${e%%=*}
+        app=${e#*=}
+        chosen+="$key "
+        def=$(sed -n "s/^[[:space:]]*${key}[[:space:]]*=[[:space:]]*\"\([^\" ]*\).*/\1/p" "$vars" | head -n1)
+        [[ $app == "$def" ]] && continue
+        lines+="    $key = \"$app\",\n"
+    done
     for key in "${KEY_APPS[@]%%|*}"; do
-        def=$(sed -n "s/^[[:space:]]*$key[[:space:]]*=[[:space:]]*\"\([^\" ]*\).*/\1/p" "$vars" | head -n1)
+        [[ $chosen == *" $key "* ]] && continue
+        def=$(sed -n "s/^[[:space:]]*${key}[[:space:]]*=[[:space:]]*\"\([^\" ]*\).*/\1/p" "$vars" | head -n1)
         [[ -n $def ]] || continue
         app_runs "$def" && continue
         found=$(key_app_found "$key")
@@ -945,32 +1266,25 @@ fetch_plugins() {
 addon_run() {
     case "$1" in
         login-screen)
+            local -a theme_args=(--current)
+            $SDDM_WAYLAND && theme_args+=(--wayland)
+            [[ -n $SDDM_OUTPUT ]] && theme_args+=(--output "$SDDM_OUTPUT")
             echo "==> Installing the sddm theme"
             install_sddm
+            if $SDDM_WAYLAND; then
+                # the compositor the greeter runs on, and what places it on a display
+                echo "==> Installing labwc and wlr-randr, which run the login screen on Wayland"
+                caelestia_pkg_install_quiet labwc wlr-randr ||
+                    echo "WARNING: labwc or wlr-randr was not installed, so the login screen may not come up on Wayland."
+            fi
             fetch_plugins
-            sudo "$PLUGINS_DIR/sddm/install-theme.sh" --current
+            sudo "$PLUGINS_DIR/sddm/install-theme.sh" "${theme_args[@]}"
             # paint it in this account's colours straight away, rather than leaving
             # the greeter on the shipped default until the next wallpaper change. The
             # painting is the shell's own script, so it follows the shell's scheme
             "$SHELL_DIR/sddm/sync-sddm.sh" || true
             ;;
         keybinds) install_keybinds ;;
-        wormhole)
-            echo "==> Building and installing Wormhole, the Material 3 desktop portal"
-            # what its build links, on top of what the shell's own needed
-            if [[ $DISTRO == fedora ]]; then
-                caelestia_pkg_install_quiet git cmake gcc-c++ qt6-qtsvg-devel glib2-devel wayland-devel wayland-protocols-devel
-            else
-                caelestia_pkg_install_quiet git cmake qt6-svg wayland wayland-protocols glib2 glib2-devel
-            fi
-            # the shell's own script, or the plugin's once it has moved out of the shell
-            local portal="$SHELL_DIR/assets/wormhole-portal.sh"
-            if [[ ! -f $portal ]]; then
-                fetch_plugins
-                portal="$PLUGINS_DIR/plugins/wormhole/wormhole-portal.sh"
-            fi
-            bash "$portal" --install
-            ;;
         *)
             echo "No such add-on: $1" >&2
             return 1
@@ -1007,6 +1321,12 @@ addon_add() {
             WANTED=("${ADDONS[@]}")
             continue
         fi
+        # what the Wormhole add-on was, before it became one of the two portals choices
+        if [[ $name == wormhole ]]; then
+            PORTALS=wormhole
+            PORTALS_SET=true
+            continue
+        fi
         addon_known "$name" || { echo "Unknown add-on: $name (try --list-addons)" >&2; exit 2; }
         addon_wanted "$name" || WANTED+=("$name")
     done
@@ -1018,6 +1338,13 @@ addon_drop() {
     for name in ${1//,/ }; do
         if [[ $name == all ]]; then
             WANTED=()
+            PORTALS=gtk
+            PORTALS_SET=true
+            continue
+        fi
+        if [[ $name == wormhole ]]; then
+            PORTALS=gtk
+            PORTALS_SET=true
             continue
         fi
         keep=()
@@ -1093,8 +1420,10 @@ ensure_shell() {
     else
         if ! command -v git >/dev/null; then
             if command -v pacman >/dev/null; then
-                # -Syu for the same reason as bootstrap.sh: a stale package list 404s
-                sudo pacman -Syu --needed --noconfirm git >&2
+                # -S, not -Syu: only git, from the package list the machine already has (the
+                # same reason as bootstrap.sh). A 404 means that list is older than the mirrors,
+                # and the fix is sudo pacman -Syu by hand, not an upgrade from in here
+                sudo pacman -S --needed --noconfirm git >&2
             else
                 sudo dnf install -y git >&2
             fi
@@ -1146,14 +1475,28 @@ while [[ $# -gt 0 ]]; do
             addon_drop "$2"; shift 2 ;;
         --without=*) addon_drop "${1#*=}"; shift ;;
         --apps)
-            [[ $# -ge 2 ]] || { echo "--apps needs a value, e.g. 'foot,firefox' (try --list-apps)" >&2; exit 2; }
+            [[ $# -ge 2 ]] || { echo "--apps needs a value, e.g. 'nautilus,kitty' (try --list-apps)" >&2; exit 2; }
             apps_set "$2"; shift 2 ;;
         --apps=*) apps_set "${1#*=}"; shift ;;
         --list-apps) LIST=apps; shift ;;
         --components)
-            [[ $# -ge 2 ]] || { echo "--components needs a value, e.g. 'zen,obsidian' ('' for none)" >&2; exit 2; }
+            [[ $# -ge 2 ]] || { echo "--components needs a value, e.g. 'spotify,discord' ('' for none)" >&2; exit 2; }
             COMPONENTS="$2"; COMPONENTS_SET=true; shift 2 ;;
         --components=*) COMPONENTS="${1#*=}"; COMPONENTS_SET=true; shift ;;
+        --sddm-wayland) SDDM_WAYLAND=true; shift ;;
+        --sddm-x11) SDDM_WAYLAND=false; shift ;;
+        --sddm-output)
+            [[ $# -ge 2 ]] || { echo "--sddm-output needs a display's name, e.g. 'DP-1'" >&2; exit 2; }
+            SDDM_OUTPUT="$2"; shift 2 ;;
+        --sddm-output=*) SDDM_OUTPUT="${1#*=}"; shift ;;
+        --portals)
+            [[ $# -ge 2 ]] || { echo "--portals needs 'gtk' or 'wormhole'" >&2; exit 2; }
+            portals_set "$2"; shift 2 ;;
+        --portals=*) portals_set "${1#*=}"; shift ;;
+        --cli-editor)
+            [[ $# -ge 2 ]] || { echo "--cli-editor needs an editor: ${CLI_EDITORS[*]}" >&2; exit 2; }
+            cli_editor_set "$2"; shift 2 ;;
+        --cli-editor=*) cli_editor_set "${1#*=}"; shift ;;
         # the names these had before add-ons were a list
         --login-screen) addon_add login-screen; shift ;;
         --no-login-screen) addon_drop login-screen; shift ;;
@@ -1234,6 +1577,7 @@ case $LIST in
         for e in "${ADDONS[@]}"; do
             printf '%s\t%s\t%s\t%s\n' "$e" "$(addon_label "$e")" "$(addon_summary "$e")" "$(addon_paths "$e")"
         done
+        printf "portals\tFile chooser and portals\tGTK (stable), which the dotfiles bring, or AstraSuite's Wormhole built into ~/.local: --portals gtk|wormhole (--with wormhole still works)\t~/.config/xdg-desktop-portal/portals.conf\n"
         exit 0
         ;;
     features)
@@ -1267,7 +1611,7 @@ ensure_python() {
     command -v python3 >/dev/null && return 0
     echo "==> Installing python, which this installer reads its choices with"
     if command -v pacman >/dev/null; then
-        sudo pacman -Syu --needed --noconfirm python
+        sudo pacman -S --needed --noconfirm python
     elif command -v dnf >/dev/null; then
         sudo dnf install -y python3
     fi
@@ -1370,7 +1714,8 @@ gui_session() {
     command -v Hyprland >/dev/null || pkgs+=(hyprland)
     command -v qs >/dev/null || pkgs+=(quickshell)
     echo "==> Installing what the installer window needs: ${pkgs[*]}"
-    sudo pacman -Syu --needed --noconfirm "${pkgs[@]}" || return 1
+    # -S, not -Syu: the window's own packages only, from the package list the machine has
+    sudo pacman -S --needed --noconfirm "${pkgs[@]}" || return 1
     ensure_shell
 
     local dir="${XDG_RUNTIME_DIR:-/tmp}/cykler-install-session"
@@ -1466,6 +1811,27 @@ if ! command -v pacman >/dev/null && ! command -v dnf >/dev/null; then
     exit 1
 fi
 [[ $EUID -ne 0 ]] || { echo "Run as your normal user, not root (sudo is used where needed)." >&2; exit 1; }
+
+# --- The password, first ---
+# sudo is asked for here, before any question, so the rest runs on its own: the choices, the
+# build, the AUR builds and the install never stop for it again. sudo forgets a password after a
+# few minutes and the AUR builds alone take longer than that, so a keepalive keeps it fresh for
+# as long as this runs. In the window's own run (CYKLER_INSTALLER) its runner has asked already,
+# in the pty this runs on, and sudo remembers per terminal: nothing is asked here then.
+# Without a terminal to ask on (--yes from a pipe, CI), what sudo already has is used, and when
+# that is nothing this says so now rather than stopping at the first root command an hour later
+if [[ ${CYKLER_INSTALLER:-0} != 1 ]]; then
+    if [[ -t 0 ]]; then
+        sudo -v
+    elif ! sudo -n -v 2>/dev/null; then
+        echo "This is not a terminal, so there is nowhere to enter the sudo password, and sudo has none remembered." >&2
+        echo "Run it from a terminal, or run 'sudo -v' in one first and this again within a few minutes." >&2
+        exit 1
+    fi
+    ( while kill -0 $$ 2>/dev/null; do sudo -n true 2>/dev/null; sleep 50; done ) &
+    SUDO_KEEPALIVE=$!
+    trap 'kill "$SUDO_KEEPALIVE" 2>/dev/null' EXIT
+fi
 ensure_python
 
 # --- Source ---
@@ -1488,7 +1854,7 @@ if [[ $COMPONENTS == all ]]; then
 fi
 # a name that does not exist is said here, not after the build
 for name in ${COMPONENTS//,/ }; do
-    [[ " ${OPTIONAL_COMPONENTS[*]%%|*} " == *" $name "* ]] && continue
+    [[ " ${OPTIONAL_COMPONENTS[*]%%|*} ${CLI_EDITORS[*]} foot " == *" $name "* ]] && continue
     echo "Unknown component: $name. There are: ${OPTIONAL_COMPONENTS[*]%%|*}" >&2
     exit 2
 done
@@ -1512,13 +1878,21 @@ elif $ASSUME_YES && [[ ${CYKLER_INSTALLER:-0} != 1 ]]; then
     settle_defaults
     if ! $apps_were_named; then
         for a in "${APPS[@]%%|*}"; do
-            [[ $a == atlas ]] && continue # on already
+            [[ -n $(app_field "$a" 8) ]] && continue # a section picks its own
             addon_wanted keybinds && app_offered "$a" && app_suggested "$a" && WANTED_APPS+=("$a")
         done
     fi
 elif ! $COMPONENTS_SET; then
     COMPONENTS=$(components_now)
 fi
+
+# The one CLI editor, the components as caelestia install is told them, and what the Apps page
+# chose where there is a choice, for the keys
+COMPONENTS=$(components_final)
+CHOSEN_APPS=()
+for e in "terminal=kitty" "terminal=alacritty" "fileExplorer=nautilus" "editor=codium"; do
+    app_chosen "${e#*=}" && CHOSEN_APPS+=("$e")
+done
 
 # --- What is in the way ---
 # polkit allows one authentication agent per session, so whichever registers first is the one that
@@ -1637,9 +2011,15 @@ if can_ask; then
     $INSTALL_DEPS && echo "Features:   ${FEATURES:-none}"
     echo "Apps:       ${WANTED_APPS[*]:-none}"
     addon_wanted keybinds && echo "Components: ${COMPONENTS:-none}"
+    echo "Portals:    $PORTALS"
+    if addon_wanted login-screen; then
+        echo -n "Login screen: "
+        $SDDM_WAYLAND && echo -n "Wayland" || echo -n "X11"
+        echo "${SDDM_OUTPUT:+, on $SDDM_OUTPUT}"
+    fi
     echo
     if $INSTALL_DEPS; then
-        [[ $DISTRO == arch ]] && echo "This also brings the whole system up to date, which Arch needs before installing anything."
+        # nothing here upgrades the system: only what is missing is installed
         caelestia_pkg_installed_exact quickshell && echo "The stable quickshell is swapped for quickshell-git, which the shell runs on."
     fi
     echo "It can take a while, mostly the builds from source, and runs on its own."
@@ -1651,14 +2031,9 @@ fi
 caelestia_pkg_installed bluez || HAD_BLUEZ=false
 caelestia_pkg_installed "$([[ $DISTRO == fedora ]] && echo NetworkManager || echo networkmanager)" || HAD_NM=false
 
-# sudo forgets the password after a few minutes, and the AUR builds alone take longer than
-# that, so without this it is asked for again partway through and the run waits on it. Asked
-# once here instead, and kept fresh until this script ends. The window answers sudo itself.
-if [[ ${CYKLER_INSTALLER:-0} != 1 ]] && sudo -v; then
-    ( while kill -0 $$ 2>/dev/null; do sudo -n true 2>/dev/null; sleep 50; done ) &
-    SUDO_KEEPALIVE=$!
-    trap 'kill "$SUDO_KEEPALIVE" 2>/dev/null' EXIT
-fi
+# The password is asked once, here, before anything else (see the sudo block above); this only
+# makes sure a keepalive started there is not started twice
+:
 
 if (( ${#CONFLICTS[@]} )); then
     if [[ $DISTRO == fedora ]]; then
@@ -1762,9 +2137,10 @@ record_repo_path
 if (( ${#WANTED_APPS[@]} )); then
     phase apps
     install_apps "${WANTED_APPS[@]}"
-    if [[ " ${WANTED_APPS[*]} " == *" atlas "* ]] && atlas_installed; then
+    if app_chosen atlas && atlas_installed; then
         use_atlas
     fi
+    app_chosen nautilus && app_runs nautilus && use_nautilus
 fi
 
 # --- Add-ons ---
@@ -1777,6 +2153,10 @@ for addon in "${WANTED[@]+"${WANTED[@]}"}"; do
     echo "WARNING: the $addon add-on did not finish; the log above says why."
     FAILED_ADDONS+=("$addon")
 done
+# the file chooser and the portals, whichever of the two was picked: GTK switches a Wormhole
+# selection back, so this runs every time
+phase "addon:portals"
+install_portals || { echo "WARNING: the portals step did not finish; the log above says why."; FAILED_ADDONS+=(portals); }
 
 # --- Post-install checks ---
 caelestia_pkg_installed "$(caelestia_quickshell_pkg)" || echo "WARNING: $(caelestia_quickshell_pkg) is not installed; the stable quickshell can leave the shell blank."
