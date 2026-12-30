@@ -12,7 +12,7 @@ const AppearanceConfig* resolveAppearance(const ConfigRoot* config, bool complet
     if (config)
         return config->appearance();
     // Only said in debug mode: falling back to the global tokens is the intended behaviour
-    if (lcConfig.isDebugEnabled() && (complete || !qobject_cast<QQuickItem*>(parent)) && parent)
+    if (lcConfig().isDebugEnabled() && (complete || !qobject_cast<QQuickItem*>(parent)) && parent)
         qCWarning(lcConfig, "Tokens.%s accessed without a screen set on %s", prop, parent->metaObject()->className());
     return ConfigSingleton::instance()->appearance();
 }
@@ -89,7 +89,7 @@ const SizeTokens* Tokens::sizes() const {
     if (m_tokens)
         return m_tokens->sizes();
     // Only said in debug mode: falling back to the global sizes is the intended behaviour
-    if (lcConfig.isDebugEnabled() && (m_complete || !qobject_cast<QQuickItem*>(parent())) && parent())
+    if (lcConfig().isDebugEnabled() && (m_complete || !qobject_cast<QQuickItem*>(parent())) && parent())
         qCWarning(lcConfig, "Tokens.sizes accessed without a screen set on %s", parent()->metaObject()->className());
     return TokensSingleton::instance()->sizes();
 }
