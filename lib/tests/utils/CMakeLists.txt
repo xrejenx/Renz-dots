@@ -1,0 +1,6 @@
+create_test(utils filecache)
+create_test(utils blobcache)
+create_test(utils components)
+create_test(utils process)
+create_test(utils hypr)
+create_test(utils filewatcher)
