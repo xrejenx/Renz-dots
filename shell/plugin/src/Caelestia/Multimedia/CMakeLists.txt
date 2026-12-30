@@ -1,0 +1,22 @@
+qml_module(caelestia-multimedia
+    URI Caelestia.Multimedia
+    SOURCES
+        visualsource.cpp
+        imagecache.cpp
+        ktxencoder.cpp
+        visualanalyser.cpp
+        remotecache.cpp
+        mediautils.cpp
+        iutils.cpp
+    QML_FILES
+        Visual.qml
+    LIBRARIES
+        Qt::Quick
+        Qt::QuickPrivate
+        Qt::Multimedia
+        Qt::Concurrent
+        Qt::Network
+        caelestia-util
+        caelestia::caelestia
+        rgbcx
+)

@@ -1,0 +1,176 @@
+name: Lint
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changed-files:
+    name: translations (changed files)
+    runs-on: ubuntu-slim
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+        with:
+          # Full history so the base commit of a PR is available to diff against
+          fetch-depth: 0
+
+      - name: Collect changed files
+        run: |
+          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
+            base="${{ github.event.pull_request.base.sha }}"
+            git diff --name-only --diff-filter=d "$base...HEAD" > changed.txt
+          else
+            before="${{ github.event.before }}"
+            after="${{ github.sha }}"
+            # A new branch (all-zero before) or a force-push leaves nothing to
+            # diff against, so fall back to the pushed commit, then to the tree
+            if [[ "$before" =~ ^0+$ ]] || ! git merge-base --is-ancestor "$before" "$after" 2>/dev/null; then
+              if git rev-parse --verify -q "$after^" >/dev/null; then
+                git diff --name-only --diff-filter=d "$after^" "$after" > changed.txt
+              else
+                git ls-files > changed.txt
+              fi
+            else
+              git diff --name-only --diff-filter=d "$before" "$after" > changed.txt
+            fi
+          fi
+
+          echo "Changed files:"
+          sed 's/^/  /' changed.txt
+
+      - name: Lint changed files
+        run: |
+          set -uo pipefail
+
+          mapfile -t trs_files < <(grep -E '\.(qml|cpp|hpp)$' changed.txt || true)
+          status=0
+
+          if (( ${#trs_files[@]} )); then
+            echo "::group::Translation issues (scripts/trs-check.py)"
+            for f in "${trs_files[@]}"; do
+              [[ -f "$f" ]] || continue
+              echo "== $f"
+              python3 scripts/trs-check.py --file "$f" || status=1
+            done
+            echo "::endgroup::"
+          else
+            echo "No changed .qml/.cpp/.hpp files to check for translation issues."
+          fi
+
+          if (( status )); then
+            echo "::error::Lint failed - see the reports above."
+          fi
+          exit "$status"
+
+  qml-lint:
+    name: QML conventions (lexim)
+    runs-on: ubuntu-latest
+    # the image is this repo's own package, which may be private, so the job logs in to pull it
+    permissions:
+      contents: read
+      packages: read
+    container:
+      image: ghcr.io/${{ github.repository_owner }}/novae-ci:latest
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    env:
+      CCACHE_SLOPPINESS: pch_defines,time_macros
+      CCACHE_COMPILERCHECK: "%compiler% --version"
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+        with:
+          # Full history so the base commit of a PR is available to diff against
+          fetch-depth: 0
+
+      - name: Set up ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: build-cpp-gcc
+          install: binary
+          save: false
+
+      # lexim has to know the Caelestia types, or everything that uses one is reported
+      - name: Build the QML modules
+        run: |
+          cmake -B build -G Ninja \
+            -DCMAKE_CXX_COMPILER=g++ \
+            -DCMAKE_CXX_FLAGS=-Werror \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DVERSION= -DGIT_REVISION=
+          cmake --build build
+
+      - name: Lint changed QML files
+        run: |
+          set -uo pipefail
+
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          lexim version
+
+          # The PR base for a pull request, the commit before for a push
+          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
+            base="$(git merge-base "${{ github.event.pull_request.base.sha }}" HEAD)"
+          else
+            base="${{ github.event.before }}"
+            # A new branch (all-zero before) or a force-push leaves nothing to
+            # diff against, so fall back to the pushed commit
+            if [[ "$base" =~ ^0+$ ]] || ! git merge-base --is-ancestor "$base" HEAD 2>/dev/null; then
+              base="HEAD^"
+            fi
+          fi
+
+          QML2_IMPORT_PATH="$PWD/build/qml:${QML2_IMPORT_PATH:-}" python3 scripts/qml-lint.py "$base"
+
+  translations:
+    name: Translation catalogs (msgfmt)
+    runs-on: ubuntu-latest
+    # the image is this repo's own package, which may be private, so the job logs in to pull it
+    permissions:
+      contents: read
+      packages: read
+    container:
+      image: ghcr.io/${{ github.repository_owner }}/novae-ci:latest
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+
+      - name: Compile every catalog
+        run: |
+          set -uo pipefail
+
+          # The build compiles these with msgfmt, so a catalog with a broken
+          # format specifier fails the build; fail it here instead
+          mapfile -t files < <(find plugin/src/Caelestia/I18n/trs -name '*.po' | sort)
+          if (( ! ${#files[@]} )); then
+            echo "No catalogs to check."
+            exit 0
+          fi
+
+          status=0
+          for f in "${files[@]}"; do
+            echo "== $f"
+            msgfmt --check-format -o /dev/null "$f" || status=1
+          done
+
+          if (( status )); then
+            echo "::error::A catalog failed to compile - see above."
+          fi
+          exit "$status"

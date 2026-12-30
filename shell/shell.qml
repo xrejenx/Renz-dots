@@ -1,0 +1,135 @@
+//@ pragma Env QS_CRASHREPORT_URL=https://github.com/caelestia-dots/shell/issues/new?template=crash.yml
+//@ pragma DefaultEnv QS_NO_RELOAD_POPUP=1
+//@ pragma DefaultEnv QS_DROP_EXPENSIVE_FONTS=1
+//@ pragma DefaultEnv QSG_RENDER_LOOP=threaded
+//@ pragma DefaultEnv QT_QUICK_FLICKABLE_WHEEL_DECELERATION=10000
+
+import "modules"
+import "modules/drawers"
+import "modules/background"
+import "modules/bottomtext"
+import "modules/areapicker"
+import "modules/notifpopout"
+import "modules/overview"
+import "modules/switcher"
+import "modules/polkit"
+import "modules/todopopout"
+import "modules/notepadpopout"
+import "modules/lock"
+import "modules/lockeditor"
+import QtQuick
+import Quickshell
+import Caelestia
+import Caelestia.Config
+import qs.services
+import qs.modules.background
+import qs.modules.bottomtext
+import qs.modules.drawers
+import qs.modules.forcequit
+import qs.modules.lock
+import qs.modules.plugins
+import qs.daemons
+
+ShellRoot {
+    id: root
+
+    settings.watchFiles: false
+
+    Component.onCompleted: {
+        // Force certain singletons to load on shell init instead of lazily
+        Notifs;
+        Clipboard;
+        NotchIsland;
+        // NOTE(fork): nothing else holds a reference to the alarms until the timer panel is opened,
+        // and a singleton nobody has asked for is never built - which would leave every alarm
+        // waiting on someone to go and look at it before it could ring
+        Alarms;
+        Players;
+        Brightness;
+        // NOTE(fork): holds the floating-mode shortcut and puts the workspaces' float rules back
+        FloatingWorkspaces;
+        // NOTE(fork): watches for wallpaper changes to put a wallpaper's own colour mode back
+        WallpaperModes;
+        // NOTE(fork): the shell's colours follow the playing album's art when switched on, which
+        // has to be watching from the start rather than from whenever its switch is first looked at
+        AlbumColours;
+        // NOTE(fork): puts a saved charge limit back at startup, before the card is ever opened
+        ChargeLimit;
+        // NOTE(fork): starts the installed plugins' services, whether or not they draw anything
+        Plugins;
+        // NOTE(fork): remembers the windows closed from here on, to open them again
+        ClosedWindows;
+        // NOTE(fork): plays the start sound and keeps the indicators' clock going for a recording
+        // started from a keybind as well, before anything showing it has asked for it
+        Recording;
+        LibConfig;
+        Weather.reload();
+
+        if (GlobalConfig.utilities.vpn.enabled)
+            VPN;
+    }
+
+    // NOTE(fork): only when the system has no copy of its own. A second version of the family numbers
+    // its glyphs differently, and text laid out before this loads would be drawn with the wrong ones
+    FontLoader {
+        source: Qt.fontFamilies().includes("Google Sans Flex") ? "" : Quickshell.shellPath("assets/google-sans-flex/GoogleSansFlex-VariableFont_GRAD,ROND,opsz,slnt,wdth,wght.ttf")
+    }
+
+    Binding {
+        target: ShellState
+        property: "shellRoot"
+        value: root
+    }
+
+    // Modules
+
+    // Scales continuous (trackpad) scroll deltas for every scrollable in the shell
+    ScrollGain {}
+
+    ServiceLoader {}
+    // Asks for privileged actions in the shell's own prompt; see modules/polkit
+    Polkit {}
+
+    Background {}
+    // NOTE(fork): a random line along the bottom of the screen; see modules/bottomtext
+    TextOverlay {}
+    // NOTE(fork): the plugins' layer above windows; before Drawers so the panels stay over it
+    PluginOverlay {}
+    Drawers {}
+    // NOTE(fork): the shell's own entry points to upstream's region picker, and the preview a
+    // screenshot gets afterwards; see modules/areapicker
+    AreaPicker {}
+    // NOTE(fork): click a window to force quit it; see modules/forcequit
+    ForceQuit {}
+    NotifPopout {}
+    Overview {}
+    // NOTE(fork): Alt+Tab, picking a window in the overview; see modules/switcher
+    Switcher {}
+    TodoPopout {}
+    NotepadPopout {}
+    // Both sit behind the same switch, so with lock.enabled off there is no lock screen to show
+    // and none to edit
+    Loader {
+        active: GlobalConfig.lock.enabled
+        sourceComponent: Lock {}
+    }
+    // NOTE(fork): the lock screen layout editor, opened from Nexus
+    Loader {
+        active: GlobalConfig.lock.enabled
+        sourceComponent: LockEditor {}
+    }
+
+    // Daemons
+    Shortcuts {}
+    IpcReceiver {}
+    BatteryMonitor {}
+    BlurController {}
+    IdleMonitors {}
+    WallpaperRotator {}
+    LoginScreenSync {}
+    OffscreenRescue {}
+    NotchDemo {}
+    MonitorIdentifier {
+        id: monitorIdentifier
+    }
+}
