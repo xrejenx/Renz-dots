@@ -1133,7 +1133,11 @@ Singleton {
             if (specs.length === 0)
                 return;
 
+            // A switched off output has no position to drift from: its spec carries
+            // none, and comparing against that reads as drift every time
             const drift = specs.filter(spec => {
+                if (spec.disabled)
+                    return false;
                 const mon = root.findMonitorByName(spec.name);
                 return mon && (Math.round(mon.x ?? 0) !== Math.round(spec.x) || Math.round(mon.y ?? 0) !== Math.round(spec.y));
             });
