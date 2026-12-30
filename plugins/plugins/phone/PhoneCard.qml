@@ -10,6 +10,9 @@ import qs.components
 import qs.components.controls
 import qs.services
 import qs.modules.background
+// Own singletons last: the implicit import of this directory loses to a shell module exporting the
+// same name, and an older file of that name left in an installed shell would be the one this gets
+import "."
 
 // --- Phone: the phone paired over KDE Connect, its charge and whether it is in reach, with buttons to ring it
 // and to send it the clipboard. The compact style is just the name and the charge ---

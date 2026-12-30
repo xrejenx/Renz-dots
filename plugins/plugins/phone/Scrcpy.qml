@@ -7,6 +7,9 @@ import Caelestia
 import Caelestia.I18n
 import Caelestia.Services
 import qs.services
+// Own singletons last: the implicit import of this directory loses to a shell module exporting the
+// same name, and an older file of that name left in an installed shell would be the one this gets
+import "."
 
 Singleton {
     id: root

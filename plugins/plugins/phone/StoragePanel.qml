@@ -1,5 +1,8 @@
 import QtQuick
 import qs.components
+// Own singletons last: the implicit import of this directory loses to a shell module exporting the
+// same name, and an older file of that name left in an installed shell would be the one this gets
+import "."
 
 Item {
     id: root

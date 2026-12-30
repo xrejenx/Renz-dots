@@ -11,6 +11,9 @@ import qs.components.containers
 import qs.components.controls
 import qs.services
 import qs.utils
+// Own singletons last: the implicit import of this directory loses to a shell module exporting the
+// same name, and an older file of that name left in an installed shell would be the one this gets
+import "."
 
 Item {
     id: root

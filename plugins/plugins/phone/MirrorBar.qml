@@ -10,6 +10,9 @@ import Caelestia.Scheme
 import qs.components
 import qs.components.containers
 import qs.services
+// Own singletons last: the implicit import of this directory loses to a shell module exporting the
+// same name, and an older file of that name left in an installed shell would be the one this gets
+import "."
 
 // The strip that rides on the mirrored phone's window. scrcpy draws that window
 // itself and has nothing to draw in, so this sits over it in the overlay layer and follows it:
