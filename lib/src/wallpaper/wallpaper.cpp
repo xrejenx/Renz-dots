@@ -48,7 +48,9 @@ QFuture<scheme::SchemeData> dynamicScheme(
     return media::analyseForPath(path)
         .then([path, state, smart](const media::Analysis& analysis) {
             if (analysis.colours.isEmpty()) {
-                qCWarning(lcWallpaper) << "No colours found in" << path << "- using default scheme";
+                // Nothing readable in the file (no frame could be decoded from a video, say); the
+                // default scheme keeps the shell coloured, so this is only worth a debug line
+                qCDebug(lcWallpaper) << "No colours found in" << path << "- using default scheme";
                 return scheme::defaultScheme();
             }
 
@@ -121,8 +123,10 @@ QFuture<scheme::SchemeData> currentScheme(bool* ok) {
     if (state)
         return QtFuture::makeReadyValueFuture(std::move(*state));
 
+    // Usually a state written by an older version, lacking colours added since. The caller saves the
+    // regenerated state, so this happens once; debug is enough unless the fallback fails too
     const auto path = currentWallpaper();
-    qCWarning(lcWallpaper) << "Scheme state's colours are invalid - regenerating from" << path;
+    qCDebug(lcWallpaper) << "Scheme state's colours are incomplete or invalid - regenerating from" << path;
     return resolveScheme(path, { .mode = false, .flavour = false });
 }
 
