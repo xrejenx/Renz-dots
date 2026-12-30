@@ -1,0 +1,3 @@
+singleton Webcam 1.0 Webcam.qml
+singleton WebcamSettings 1.0 WebcamSettings.qml
+WebcamWindow 1.0 WebcamWindow.qml

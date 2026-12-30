@@ -1,0 +1,67 @@
+diff --git a/src/main.cpp b/src/main.cpp
+index c4d7349..4d53805 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -9,7 +9,9 @@
+ #include <QQmlApplicationEngine>
+ #include <QQmlContext>
+ #include <QProcess>
++#include <QSaveFile>
+ #include <QSettings>
++#include <QStandardPaths>
+ #include <QSurfaceFormat>
+ #include <QUrl>
+ #include <iostream>
+@@ -96,6 +98,34 @@ void setupIconTheme() {
+         }
+     }
+ }
++
++// Qt reads an embedded font into memory again for every size, weight and fill it is drawn with,
++// which came to hundreds of megabytes of icon font. A font on disk is mapped once and shared, so
++// it is copied to the cache and loaded from there. The text font stays embedded: it is far smaller,
++// and Qt draws its bold too heavy when it comes from a file.
++void loadIconFont() {
++    const QString name = QStringLiteral("MaterialSymbolsRounded.ttf");
++    const QString embedded = QStringLiteral(":/qt/qml/wormhole/assets/fonts/") + name;
++    const QString dir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/fonts");
++    const QString path = dir + QLatin1Char('/') + name;
++
++    QFile source(embedded);
++    if (source.open(QIODevice::ReadOnly) && QDir().mkpath(dir)) {
++        const QByteArray data = source.readAll();
++        QFile cached(path);
++        bool ready = cached.open(QIODevice::ReadOnly) && cached.readAll() == data;
++        cached.close();
++        if (!ready) {
++            // Written aside and renamed, so a running Wormhole never sees its font change under it
++            QSaveFile out(path);
++            ready = out.open(QIODevice::WriteOnly) && out.write(data) == data.size() && out.commit();
++        }
++        if (ready && QFontDatabase::addApplicationFont(path) != -1)
++            return;
++    }
++
++    QFontDatabase::addApplicationFont(embedded);
++}
+ } // namespace
+ 
+ int main(int argc, char* argv[]) {
+@@ -120,7 +150,7 @@ int main(int argc, char* argv[]) {
+         setupIconTheme();
+ 
+         QFontDatabase::addApplicationFont(":/qt/qml/wormhole/assets/fonts/GoogleSansFlex.ttf");
+-        QFontDatabase::addApplicationFont(":/qt/qml/wormhole/assets/fonts/MaterialSymbolsRounded.ttf");
++        loadIconFont();
+ 
+         auto* controller = wormhole::core::AppController::instance();
+         auto* colours = new wormhole::config::ColoursSingleton(&app);
+@@ -172,7 +202,7 @@ int main(int argc, char* argv[]) {
+ 
+     // Load fonts
+     QFontDatabase::addApplicationFont(":/qt/qml/wormhole/assets/fonts/GoogleSansFlex.ttf");
+-    QFontDatabase::addApplicationFont(":/qt/qml/wormhole/assets/fonts/MaterialSymbolsRounded.ttf");
++    loadIconFont();
+ 
+     QCommandLineParser parser;
+     parser.setApplicationDescription("Wormhole: Material 3 Expressive XDG Desktop Portal");

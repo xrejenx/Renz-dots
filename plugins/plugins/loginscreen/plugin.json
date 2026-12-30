@@ -1,0 +1,19 @@
+{
+    "id": "loginscreen",
+    "api": 1,
+    "name": "Login screen",
+    "author": "novae",
+    "icon": "login",
+    "tint": "#ce93d8",
+    "category": "system",
+    "summary": "An SDDM login screen that matches the shell",
+    "description": "novae's SDDM theme, built from the same pieces as the lock screen. It wears your colours and wallpaper, follows them when they change, and shows the battery, Wi-Fi and a power menu. Installing it needs your password, and puts in sddm too if it is missing.",
+    "features": [
+        "Your colours and wallpaper",
+        "Wi-Fi, battery and power menu",
+        "Optional fingerprint login"
+    ],
+    "usage": "Installing fetches the theme from novae-dots/plugins and asks for your password to put it in place. It shows the next time sddm starts, so at the next boot. Preview it first to see it in a window.",
+    "service": "Service.qml",
+    "settings": "Settings.qml"
+}

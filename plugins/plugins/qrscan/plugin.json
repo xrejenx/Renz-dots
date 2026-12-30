@@ -1,0 +1,21 @@
+{
+    "id": "qrscan",
+    "api": 2,
+    "name": "QR & barcode scanner",
+    "author": "novae",
+    "icon": "qr_code_scanner",
+    "tint": "#ffd54f",
+    "category": "tools",
+    "summary": "Read a QR code or barcode from a part of the screen",
+    "description": "Adds a scanner action to the launcher, an entry to the desktop's right-click menu and a choice to every hot corner, and binds it to Super + Shift + Q. Pick a region of the screen and the code in it is copied to the clipboard or opened, as set on its page. Needs zbar, which provides zbarimg.",
+    "features": [
+        "Launcher action",
+        "Right-click menu and hot corner",
+        "Needs zbar"
+    ],
+    "usage": "Use it from the launcher, the right-click menu, a hot corner or Super + Shift + Q. It needs zbar, which provides zbarimg.",
+    "settings": "Settings.qml",
+    "provides": {
+        "action": "Action.qml"
+    }
+}

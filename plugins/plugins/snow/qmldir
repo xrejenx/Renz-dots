@@ -1,0 +1,3 @@
+singleton SnowSettings 1.0 SnowSettings.qml
+Snow 1.0 Snow.qml
+WindowLedges 1.0 WindowLedges.qml

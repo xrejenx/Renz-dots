@@ -1,0 +1,19 @@
+{
+    "id": "wormhole",
+    "api": 1,
+    "name": "Desktop portals (Wormhole)",
+    "author": "novae",
+    "icon": "hub",
+    "tint": "#90caf9",
+    "category": "system",
+    "summary": "Material 3 portal dialogs that match the shell",
+    "description": "Builds AstraSuite's Wormhole, a desktop portal backend whose file pickers, app choosers, screen sharing, permissions and other dialogs use the shell's colours, fonts and shapes, and selects it for xdg-desktop-portal. The shell keeps its own screenshot and colour picker. It installs into ~/.local without root; the previous portal settings are kept as a backup.",
+    "features": [
+        "Screen sharing and permissions",
+        "File and app pickers",
+        "Built from source into ~/.local"
+    ],
+    "usage": "Installing builds AstraSuite's Wormhole from source into ~/.local with CMake and selects it for desktop portals. It needs git, CMake, a C++ compiler and the Qt 6, PipeWire and Wayland development packages.",
+    "service": "Service.qml",
+    "settings": "Settings.qml"
+}

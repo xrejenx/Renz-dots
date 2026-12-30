@@ -1,0 +1,23 @@
+{
+    "id": "music",
+    "api": 2,
+    "name": "Music player & library",
+    "author": "novae",
+    "icon": "library_music",
+    "tint": "#f48fb1",
+    "category": "media",
+    "summary": "Play your own music from a tab in the sidebar",
+    "description": "A music tab in the sidebar that plays the files in your music folder, with a queue, shuffle, repeat and a library you can browse by folder or search.",
+    "features": [
+        "Sidebar tab",
+        "Queue and library",
+        "Plays local files"
+    ],
+    "usage": "A music tab shows in the sidebar, playing what is in your music folder.",
+    "service": "Service.qml",
+    "settings": "Settings.qml",
+    "provides": {
+        "player": "Player.qml",
+        "sidebar": "Sidebar.qml"
+    }
+}

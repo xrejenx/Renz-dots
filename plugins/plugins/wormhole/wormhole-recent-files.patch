@@ -1,0 +1,110 @@
+diff --git a/qml/components/filedialog/DialogButtons.qml b/qml/components/filedialog/DialogButtons.qml
+index fd882f1..0adc1ea 100644
+--- a/qml/components/filedialog/DialogButtons.qml
++++ b/qml/components/filedialog/DialogButtons.qml
+@@ -11,7 +11,7 @@ StyledRect {
+     required property var folder
+ 
+     function commitSave() {
+-        if (!root.dialog.saveMode)
++        if (!root.dialog.saveMode || root.dialog.inRecent)
+             return;
+         const name = root.dialog.saveName.trim();
+         if (name.length === 0 || name.indexOf("/") >= 0)
+@@ -191,7 +191,7 @@ StyledRect {
+ 
+             StateLayer {
+                 disabled: root.dialog.saveMode
+-                    ? root.dialog.saveName.trim().length === 0
++                    ? (root.dialog.inRecent || root.dialog.saveName.trim().length === 0)
+                     : !root.dialog.selectionValid
+                 onClicked: {
+                     console.log("SELECT CLICKED: saveMode=", root.dialog.saveMode,
+@@ -228,7 +228,7 @@ StyledRect {
+                     : (root.dialog.directoryOnly ? qsTr("Select Folder") : qsTr("Select"))
+                 color: {
+                     if (root.dialog.saveMode) {
+-                        if (root.dialog.saveName.trim().length === 0)
++                        if (root.dialog.inRecent || root.dialog.saveName.trim().length === 0)
+                             return Colours.palette.m3outline;
+                         return root.dialog.saveWouldOverwrite ? Colours.palette.m3error : Colours.palette.m3onSurface;
+                     }
+diff --git a/qml/components/filedialog/FileDialog.qml b/qml/components/filedialog/FileDialog.qml
+index e060b18..67b473b 100644
+--- a/qml/components/filedialog/FileDialog.qml
++++ b/qml/components/filedialog/FileDialog.qml
+@@ -8,6 +8,8 @@ StyledRect {
+ 
+     property var cwd: ["Home"]
+     readonly property string currentPath: cwdToPath(cwd)
++    // Recent is a list of files from all over, not a folder that can be picked or saved into
++    readonly property bool inRecent: currentPath.startsWith("recent:")
+     property string initialDirectory: AppController.initialDirectory
+     property string filterLabel: AppController.filterLabel
+     property var filters: AppController.filters
+@@ -26,6 +28,7 @@ StyledRect {
+ 
+     function pathToCwd(fullPath) {
+         if (!fullPath || fullPath === "") return ["Home"];
++        if (fullPath.startsWith("recent:")) return [fullPath];
+         let home = FileUtils.home;
+         if (fullPath === home) return ["Home"];
+         if (fullPath.startsWith(home + "/")) {
+@@ -51,7 +54,7 @@ StyledRect {
+     readonly property bool selectionValid: {
+         const file = folderContents.currentItem?.modelData;
+         if (directoryOnly) {
+-            return true;
++            return !inRecent || (file?.isDir ?? false);
+         }
+         if (!file)
+             return false;
+diff --git a/qml/components/filedialog/FolderContents.qml b/qml/components/filedialog/FolderContents.qml
+index bd3afc4..251a7a8 100644
+--- a/qml/components/filedialog/FolderContents.qml
++++ b/qml/components/filedialog/FolderContents.qml
+@@ -544,9 +544,7 @@ Item {
+     function handleItemClick(file) {
+         if (!file) return;
+         if (file.isDir) {
+-            let newCwd = root.dialog.cwd.slice();
+-            newCwd.push(file.name);
+-            root.dialog.cwd = newCwd;
++            root.openFolder(file);
+         } else if (root.dialog.saveMode) {
+             root.dialog.saveName = file.name;
+         } else if (root.dialog.selectionValid && !root.dialog.directoryOnly) {
+@@ -554,15 +552,17 @@ Item {
+         }
+     }
+ 
++    function openFolder(folder) {
++        root.dialog.cwd = root.dialog.inRecent ? root.dialog.pathToCwd(folder.path) : root.dialog.cwd.concat([folder.name]);
++    }
++
+     function triggerAcceptOrOpen() {
+         if (currentItem && currentItem.modelData) {
+             if (currentItem.modelData.isDir) {
+                 if (root.dialog.directoryOnly) {
+                     root.dialog.accepted(currentItem.modelData.path);
+                 } else {
+-                    let newCwd = root.dialog.cwd.slice();
+-                    newCwd.push(currentItem.modelData.name);
+-                    root.dialog.cwd = newCwd;
++                    root.openFolder(currentItem.modelData);
+                 }
+                 return;
+             }
+diff --git a/qml/components/filedialog/HeaderBar.qml b/qml/components/filedialog/HeaderBar.qml
+index 9b98b9d..36009ec 100644
+--- a/qml/components/filedialog/HeaderBar.qml
++++ b/qml/components/filedialog/HeaderBar.qml
+@@ -143,7 +143,7 @@ StyledRect {
+                                 anchors.verticalCenter: parent.verticalCenter
+                                 anchors.leftMargin: (homeIcon.active || rootIcon.active) ? Tokens.padding.extraSmall : Tokens.padding.medium
+ 
+-                                text: (folder.index === 0 && folder.modelData === "") ? qsTr("Root") : folder.modelData
++                                text: (folder.index === 0 && folder.modelData === "") ? qsTr("Root") : (folder.index === 0 && root.dialog.inRecent) ? qsTr("Recent") : folder.modelData
+                                 color: folder.index < root.dialog.cwd.length - 1 ? Colours.palette.m3onSurfaceVariant : Colours.palette.m3onSurface
+                                 font: Tokens.font.body.builders.small.weight(Font.Bold).build()
+                             }

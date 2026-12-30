@@ -1,0 +1,25 @@
+{
+    "id": "phone",
+    "api": 2,
+    "name": "Phone integration",
+    "author": "novae",
+    "icon": "smartphone",
+    "tint": "#90caf9",
+    "category": "tools",
+    "summary": "Send files to and browse an Android phone over KDE Connect",
+    "description": "Adds a phone card to the utilities panel: send files, browse the phone's storage and mirror its screen. The phone needs the KDE Connect app, paired with this computer.",
+    "features": [
+        "Utilities card",
+        "Send and browse files",
+        "Needs KDE Connect"
+    ],
+    "usage": "The phone card shows in the utilities panel. Pair your phone with KDE Connect first.",
+    "service": "Service.qml",
+    "settings": "Settings.qml",
+    "provides": {
+        "card": "Card.qml",
+        "panel": "Panel.qml",
+        "batteries": "Batteries.qml",
+        "widget": "Widget.qml"
+    }
+}

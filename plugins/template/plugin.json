@@ -1,0 +1,17 @@
+{
+    "id": "my-plugin",
+    "api": 1,
+    "name": "My plugin",
+    "author": "your-name",
+    "icon": "extension",
+    "tint": "#90caf9",
+    "category": "fun",
+    "summary": "One line for the card in the store",
+    "description": "A few sentences for the plugin's own page: what it adds and what it needs.",
+    "features": ["Up to three", "short points"],
+    "usage": "How to use it once it is installed.",
+    "settings": "Settings.qml",
+    "provides": {
+        "desktop": "Desktop.qml"
+    }
+}

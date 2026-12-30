@@ -1,0 +1,20 @@
+{
+    "id": "dragselect",
+    "api": 1,
+    "name": "Drag select",
+    "author": "novae",
+    "icon": "select",
+    "tint": "#80deea",
+    "category": "fun",
+    "summary": "Draw a selection box by dragging across the desktop",
+    "description": "Drag across the bare wallpaper to draw a selection box, the way you can on other desktops. It doesn't select anything; it's just there to fidget with.",
+    "features": [
+        "Drag on the wallpaper",
+        "Follows your colour scheme",
+        "Purely for fun"
+    ],
+    "usage": "Drag across the bare wallpaper to draw a selection box.",
+    "provides": {
+        "desktop": "Desktop.qml"
+    }
+}

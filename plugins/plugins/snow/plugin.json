@@ -1,0 +1,22 @@
+{
+    "id": "snow",
+    "api": 1,
+    "name": "Let it snow",
+    "author": "novae",
+    "icon": "ac_unit",
+    "tint": "#9ccbfb",
+    "category": "festive",
+    "summary": "Snowfall that settles on your desktop widgets",
+    "description": "Snow falls over the wallpaper and builds up on top of the desktop widgets, melting slowly so it never gets out of hand. It piles up along the bottom of the screen too.",
+    "features": [
+        "Settles on widgets",
+        "Piles up along the bottom",
+        "Wind, speed and amount"
+    ],
+    "usage": "Snow falls on every screen while it is installed. How much falls, how fast, and where it settles are set below.",
+    "settings": "Settings.qml",
+    "provides": {
+        "background": "Background.qml",
+        "overlay": "Overlay.qml"
+    }
+}

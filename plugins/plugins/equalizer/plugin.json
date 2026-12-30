@@ -1,0 +1,23 @@
+{
+    "id": "equalizer",
+    "api": 2,
+    "name": "System-wide equalizer",
+    "author": "novae",
+    "icon": "graphic_eq",
+    "tint": "#b39ddb",
+    "category": "media",
+    "summary": "A ten band equalizer for everything you hear",
+    "description": "Routes all audio through a PipeWire filter chain with ten bands and presets, tuned from the dashboard's media tab. It can drive the equalizer in EasyEffects instead, if you have that. Off until installed, since it changes how all your sound is played.",
+    "features": [
+        "Ten bands and presets",
+        "Tuned in the dashboard",
+        "PipeWire or EasyEffects"
+    ],
+    "usage": "Tune the bands and pick a preset from the equalizer button in the dashboard's media tab. It runs as a PipeWire filter chain, or in EasyEffects.",
+    "service": "Service.qml",
+    "settings": "Settings.qml",
+    "provides": {
+        "mediaPanel": "MediaPanel.qml",
+        "audio": "Audio.qml"
+    }
+}

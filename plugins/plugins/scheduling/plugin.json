@@ -1,0 +1,18 @@
+{
+    "id": "scheduling",
+    "api": 1,
+    "name": "Shell priority fix",
+    "author": "novae",
+    "icon": "speed",
+    "tint": "#ce93d8",
+    "category": "system",
+    "summary": "Stop ananicy treating the shell as a background daemon",
+    "description": "The stock ananicy rules give quickshell a low priority, which is fair where it only draws a bar but here it is the whole desktop. This installs a rule that schedules it like a desktop shell, so it stops dropping frames while you scroll.",
+    "features": [
+        "Smoother scrolling and panels",
+        "Needs ananicy"
+    ],
+    "usage": "Installing adds an ananicy rule, which asks for your password, so the shell is scheduled like a desktop shell. Removing it takes the rule out again.",
+    "service": "Service.qml",
+    "settings": "Settings.qml"
+}

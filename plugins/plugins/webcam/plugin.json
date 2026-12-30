@@ -1,0 +1,22 @@
+{
+    "id": "webcam",
+    "api": 2,
+    "name": "Webcam mirror",
+    "author": "novae",
+    "icon": "videocam",
+    "tint": "#90caf9",
+    "category": "tools",
+    "summary": "See yourself while you talk or record",
+    "description": "Shows a live picture from the camera in a small window over the desktop. Open it from the launcher, the right-click menu or the utilities panel, and close it with the cross; the camera turns off when it closes.",
+    "features": [
+        "Launcher action",
+        "Right-click menu",
+        "Utilities button"
+    ],
+    "usage": "Open it from the launcher, the right-click menu or the utilities panel. It uses the default camera and only turns it on while the mirror is open.",
+    "service": "Service.qml",
+    "settings": "Settings.qml",
+    "provides": {
+        "action": "Action.qml"
+    }
+}

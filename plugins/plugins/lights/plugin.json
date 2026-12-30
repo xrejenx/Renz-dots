@@ -1,0 +1,23 @@
+{
+    "id": "lights",
+    "api": 1,
+    "name": "Christmas lights",
+    "author": "novae",
+    "icon": "lightbulb",
+    "tint": "#ffb74d",
+    "category": "festive",
+    "summary": "Twinkling lights along the screen and around Nexus",
+    "description": "A string of lights hangs along the top of every screen and around this settings window. Pick classic colours, warm white, candy cane or your own scheme, and have them twinkle, chase or stay lit.",
+    "features": [
+        "Along the top of the screen",
+        "Around the settings window",
+        "Twinkle, chase or steady"
+    ],
+    "usage": "The lights hang along the top of the screen and round this window. Where they hang, their pattern and their colours are set below.",
+    "settings": "Settings.qml",
+    "provides": {
+        "frame": "Frame.qml",
+        "settingsWindow": "SettingsWindow.qml",
+        "festiveBanner": "Banner.qml"
+    }
+}
