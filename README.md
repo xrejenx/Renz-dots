@@ -75,28 +75,27 @@ start from the same answers, so the same choices install the same things:
 | `./install.sh --gui` | Always the window |
 | `./install.sh --terminal` | Always this terminal |
 
-The window asks for your password when it opens, and then takes you through four pages. The
-terminal asks the same choices one page at a time.
+The window takes you through four pages, and asks for your password when the install begins.
+The terminal asks the same choices one page at a time.
 
 | Page | What it asks | Starts on |
 |---|---|---|
-| 1. Your system | The SDDM login screen, the dotfiles, and what draws the file chooser | The dotfiles, on an account with no Hyprland config of its own |
+| 1. Your system | The SDDM login screen, the dotfiles, and the desktop portals: GTK, or Wormhole — one of the two | The dotfiles, on an account with no Hyprland config of its own; the portals on GTK, or Wormhole where it already answers |
 | 2. Features | The optional dependencies, a feature at a time | All of them |
-| 3. Apps | A file manager, a terminal, and a few everyday apps | Atlas, Foot, and whatever a keybind needs that nothing installed can do |
+| 3. Apps | One app a category — a terminal, a browser, an editor, a file manager, a volume control — plus a few with no key of their own, and any app already installed that could answer a key, shown as a choice | What answers each key today, else what the keybinds would bring |
 | 4. Dotfiles extras | The optional parts of the dotfiles, when those are picked | The ones you already have |
 
 **Your system.** The dependencies, the packages outside the repos (quickshell and the icon font),
 the plugin and the shell are always installed and have no switch. Around them:
 
 - **SDDM login screen.** Installs sddm and the [login theme](plugins/sddm/README.md) in your colours.
-  Its **(Wayland)** switch, on by default, installs `labwc` and `wlr-randr` and runs the login
-  screen on Wayland; switch it off for X11. **Show the login screen on** picks the display: one of
-  the connected ones, or *Automatic*, whichever sddm chooses itself.
 - **Dotfiles and keybinds.** These dotfiles, through `caelestia install`: the Hyprland config with a
   key for every shell feature, a terminal and the app themes. What it replaces in `~/.config` is
   backed up to `~/.local/state/caelestia/backups` first.
-- **File chooser and portals.** *GTK (stable)*, the default, uses the file chooser GTK draws. *Wormhole*
-  builds AstraSuite's Material 3 portal dialogs from source into `~/.local` and selects them.
+- **Desktop portals.** One of two: **GTK**, the stock `xdg-desktop-portal-gtk` dialogs the dotfiles
+  bring (file pickers, app choosers, permissions), or **Wormhole**, which builds AstraSuite's
+  Material 3 portal dialogs from source into `~/.local` and selects them. Whatever answers today
+  starts picked, and picking GTK puts the stock dialogs back where Wormhole answers.
 
 **Features.** The dependencies the shell can do without, each with its own switch, including screen
 OCR, the QR and barcode scanner, the colour picker, brightness control, night light, sensors, the
@@ -104,15 +103,17 @@ network widget, weather, calendar events, camera alerts, extra fonts, the build 
 system updater. `./install-deps.sh --list-features` lists the ones your system offers with their
 packages.
 
-**Apps.** A *File manager* (Atlas, which comes from the AUR on Arch and is built from its release on
-Fedora, or Nautilus) and a *Terminal* (Foot, Kitty or Alacritty): one of each at most, and the one
-picked goes on `Super + E` and `Super + T`. The rest are switches: VSCodium, the volume control
-(pwvucontrol, or pavucontrol on Fedora), mpv, Loupe and GNOME Text Editor.
+**Apps.** One app a category, each a radio: the *Terminal*, the *Browser*, the *Editor*, the *File
+manager* (Atlas, which comes from the AUR on Arch and is built from its release on Fedora) and the
+*Volume control* (pwvucontrol, or pavucontrol on Fedora). An app already on the machine that could
+answer a category's key — Kitty, Brave, Thunar, Dolphin — is a choice too, marked installed, and
+what answers today starts picked; on Arch, picking another replaces the one there, by the package
+it arrived under. The rest are switches: VSCodium, btop, mpv, Loupe and GNOME Text Editor.
 
 **Dotfiles extras.** Switches for VSCodium, Spotify (themed with Spicetify), Discord (Equibop),
 Todoist, uwsm (Hyprland as a systemd session) and Sung (a native YouTube Music player, installed
-under `~/.local`), and a *CLI editor* choice: Neovim, vim, micro or nano, exactly one of which is
-installed.
+under `~/.local`). The CLI editor is not asked here: the manifest's `cli_editor` group carries it,
+and the cli's own configure page changes it.
 
 After the pages come the yes or no questions, only where they apply: removing a conflicting package,
 moving your own Hyprland config aside, turning off another password prompt or notification daemon
@@ -131,14 +132,12 @@ for add-ons, the login screen and rebuilds.
 |---|---|
 | `--with keybinds` | These dotfiles, through `caelestia install` (what it replaces in `~/.config` is backed up to `~/.local/state/caelestia/backups` first) |
 | `--with login-screen` | sddm and the [login theme](plugins/sddm/README.md), in your colours |
-| `--sddm-wayland`, `--sddm-x11` | Run the login screen on Wayland (the default) or on X11 |
-| `--sddm-output DP-1` | The display the login screen is shown on, one of the connected ones. Without it, the display chosen before is kept, or whichever sddm picks itself when none was |
-| `--portals gtk`, `--portals wormhole` | The file chooser and portals: GTK's (the default), or Wormhole's Material 3 ones, built into `~/.local` |
-| `--with all`, `--without login-screen` | Every add-on, or drop one again (`--list-addons` for the list) |
+| `--with wormhole` | AstraSuite's Material 3 desktop portals, built into `~/.local` |
+| `--with all`, `--without login-screen` | Every add-on, or drop one again (`--list-addons` for the list; `--with all` picks neither side of the portals pair) |
 | `--features ocr,fonts` | Only these optional dependency groups (`--list-features` for the list, `''` for none) |
-| `--apps nautilus,kitty` | Ordinary apps to install along with the shell (`--list-apps` for the list, `all`, or `''` for none); one file manager and one terminal at most |
+| `--app-picks browser:firefox,terminal:foot` | The app to answer each category's key, one a category: an app, or an installed alternate like `brave`, and `portals:gtk` / `portals:wormhole` for the desktop portals — a GTK pick puts the stock dialogs back where Wormhole answers |
+| `--apps foot,firefox` | Ordinary apps to install along with the shell (`--list-apps` for the list, `all`, or `''` for none) |
 | `--components spotify,discord` | Which optional parts of the dotfiles to add (`all`, or `''` for none) |
-| `--cli-editor micro` | The one CLI editor that is installed: `nvim`, `vim`, `micro` or `nano` |
 | `--install-deps false` | Skip the dependencies, if you already have them |
 | `--repo-only` | Skip AUR packages, and on Fedora the source builds (caelestia-lib and the cli are still built) |
 | `--modules 'plugin;shell'` | Build only these parts of the shell, `plugin` and `shell`, instead of all of it |
@@ -177,7 +176,7 @@ only) and the files it puts in place. The installer asks which of the optional o
 |---|---|---|
 | AUR helper | paru (yay when that is the one already installed) | The helper `caelestia install` builds its packages with |
 | Desktop | all | The Hyprland config and session, the keyring, NetworkManager, Bluetooth, PipeWire with its volume control, the clipboard tools, the fonts and a set of command-line tools |
-| Terminal | fish with starship and fastfetch; the terminal and the CLI editor are picked on the installer's Apps and Dotfiles extras pages | The fish config, Foot's config, the prompt, fastfetch with `caelestia-fetch` beside it, and the CLI editor's config |
+| Terminal | fish with starship and fastfetch; the terminal is the one picked on the installer's Apps page, and the CLI editor comes at its manifest default, changed on the cli's own configure page | The fish config, Foot's config, the prompt, fastfetch with `caelestia-fetch` beside it, and the CLI editor's config |
 | Themes | all | The GTK and Qt themes and icon theme, the browser colours, and `theme-hooks`, below |
 | Editors | none | VSCodium, its settings and an extension that follows your colours |
 | Extras | none | Spotify with Spicetify, Discord (Equibop), Todoist, uwsm and Sung |
