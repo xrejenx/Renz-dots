@@ -127,7 +127,8 @@ ShellRoot {
     readonly property string desktop: Quickshell.env("XDG_CURRENT_DESKTOP") || ""
     readonly property string elsewhere: Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") ? "" : (root.desktop.split(":").pop() || "another desktop")
 
-    readonly property bool running: Install.phase !== ""
+    // the card is up: the password, the install, or how it ended
+    readonly property bool running: Install.cardUp
 
     // what the sky draws: one body per switch, in the same order, so orbit 0 is
     // the top row. It is the same state read a second way, not a copy of it
@@ -240,10 +241,12 @@ ShellRoot {
     // line said and settle all of it again, so the switches are what counts and
     // anything else (--repo-only, --shell-dir and friends) rides along
     function install(): void {
+        if (!root.loaded || !Install.authok)
+            return;
         const on = list => list.filter(c => !root.locked(c) && root.isOn(c)).map(c => c.id).join(",");
         const out = root.given.concat(["--without", "all", "--with", on(root.addons), "--features", on(root.featureChoices), "--apps", on(root.appChoices), "--components", root.dotsOn ? on(root.componentChoices) : ""]);
         out.push(root.ping ? "--ping" : "--no-ping");
-        Install.start(out);
+        Install.go(out);
     }
 
     // the shell starts the way the session would start it
@@ -261,8 +264,13 @@ ShellRoot {
     function windowClosed(): void {
         if (Install.running)
             Quickshell.execDetached(["sh", "-c", "command -v notify-send >/dev/null && notify-send -a Caelestia \"$1\" \"$2\"", "sh", "Caelestia is still installing", "Open the installer again (./install.sh --gui) to see it. If it asks something, it waits there for your answer."]);
+        else
+            Install.stop();
         Qt.quit();
     }
+
+    // the password is asked for as soon as the window opens
+    Component.onCompleted: Install.open()
 
     NumberAnimation {
         id: swapAnim
@@ -336,7 +344,7 @@ ShellRoot {
             stage: Math.min(root.step, 1)
             beltTitle: root.step === 2 ? "Apps" : root.step === 3 ? "Dotfiles extras" : "Features"
             focused: root.focused
-            installing: root.running
+            installing: Install.running
             failed: Install.finished && !Install.ok
             progress: Install.progress
             phaseText: Install.finished && !Install.ok ? (Install.cancelled ? "Stopped" : "That did not finish") : Install.phaseText

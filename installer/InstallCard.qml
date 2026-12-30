@@ -18,8 +18,12 @@ Item {
     function dismiss(): void {
         if (Install.running)
             Install.cancel();
-        else
+        else {
+            // stopped before anything was installed: the runner, still holding the password
+            // or waiting for Install, goes with the window
+            Install.stop();
             card.leave(false);
+        }
     }
 
     opacity: card.shown ? 1 : 0

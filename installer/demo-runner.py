@@ -120,12 +120,22 @@ class Demo:
                         found.append(os.path.relpath(os.path.join(root, f[:-4]), base))
         return sorted(found) or FALLBACK_SOURCES
 
-    def run(self, addons, apps):
+    def run(self, addons, apps, straight):
         self.phase("auth", "Asking for your password", 0.0)
         self.wait(0.6)
         self.ask("password", f"[caelestia] password for {USER}:", auth=True)
         self.wait(0.8)
         self.emit("authok")
+        # the choices are made in the window; Install sends "go" with install.sh's flags
+        if not straight:
+            while True:
+                gone = [m for m in self.answers(0.2) if m.get("go")]
+                if gone:
+                    args = [a for a in gone[0].get("args", []) if a]
+                    apps = [n for i, a in enumerate(args) if a == "--apps" and i + 1 < len(args) for n in args[i + 1].split(",") if n]
+                    addons = ["login-screen"] if "--with" in args and "login-screen" in args[args.index("--with") + 1].split(",") else []
+                    break
+        self.emit("go")
 
         # --- dependencies
         self.phase("deps", "Installing dependencies", 0.04)
@@ -223,6 +233,7 @@ def main():
     p.add_argument("--dir", required=True)
     a, rest = p.parse_known_args()
     rest = [r for r in rest if r != "--"]
+    straight = any(r in ("-y", "--yes") for r in rest)
     # the same add-on flags installer.qml hands install.sh
     addons = []
     for i, r in enumerate(rest):
@@ -234,7 +245,7 @@ def main():
             apps = [n for n in rest[i + 1].split(",") if n]
     demo = Demo(a.src, a.dir)
     try:
-        demo.run(addons, apps)
+        demo.run(addons, apps, straight)
     except Cancelled:
         demo.cancel()
 

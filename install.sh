@@ -1469,6 +1469,27 @@ if ! command -v pacman >/dev/null && ! command -v dnf >/dev/null; then
     exit 1
 fi
 [[ $EUID -ne 0 ]] || { echo "Run as your normal user, not root (sudo is used where needed)." >&2; exit 1; }
+
+# --- The password, first ---
+# sudo is asked for here, before any question, so the rest runs on its own: the choices, the
+# build, the AUR builds and the install never stop for it again. sudo forgets a password after a
+# few minutes and the AUR builds alone take longer than that, so a keepalive keeps it fresh for
+# as long as this runs. In the window's own run (CYKLER_INSTALLER) its runner has asked already,
+# in the pty this runs on, and sudo remembers per terminal: nothing is asked here then.
+# Without a terminal to ask on (--yes from a pipe, CI), what sudo already has is used, and when
+# that is nothing this says so now rather than stopping at the first root command an hour later
+if [[ ${CYKLER_INSTALLER:-0} != 1 ]]; then
+    if [[ -t 0 ]]; then
+        sudo -v
+    elif ! sudo -n -v 2>/dev/null; then
+        echo "This is not a terminal, so there is nowhere to enter the sudo password, and sudo has none remembered." >&2
+        echo "Run it from a terminal, or run 'sudo -v' in one first and this again within a few minutes." >&2
+        exit 1
+    fi
+    ( while kill -0 $$ 2>/dev/null; do sudo -n true 2>/dev/null; sleep 50; done ) &
+    SUDO_KEEPALIVE=$!
+    trap 'kill "$SUDO_KEEPALIVE" 2>/dev/null' EXIT
+fi
 ensure_python
 
 # --- Source ---
@@ -1654,14 +1675,9 @@ fi
 caelestia_pkg_installed bluez || HAD_BLUEZ=false
 caelestia_pkg_installed "$([[ $DISTRO == fedora ]] && echo NetworkManager || echo networkmanager)" || HAD_NM=false
 
-# sudo forgets the password after a few minutes, and the AUR builds alone take longer than
-# that, so without this it is asked for again partway through and the run waits on it. Asked
-# once here instead, and kept fresh until this script ends. The window answers sudo itself.
-if [[ ${CYKLER_INSTALLER:-0} != 1 ]] && sudo -v; then
-    ( while kill -0 $$ 2>/dev/null; do sudo -n true 2>/dev/null; sleep 50; done ) &
-    SUDO_KEEPALIVE=$!
-    trap 'kill "$SUDO_KEEPALIVE" 2>/dev/null' EXIT
-fi
+# The password is asked once, here, before anything else (see the sudo block above); this only
+# makes sure a keepalive started there is not started twice
+:
 
 if (( ${#CONFLICTS[@]} )); then
     if [[ $DISTRO == fedora ]]; then
