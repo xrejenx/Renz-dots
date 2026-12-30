@@ -106,7 +106,6 @@ private:
 
     [[nodiscard]] static Output run(dots::Command command, dots::Args args) {
         args.noConfirm = true;
-        args.noUpgrade = true;
         return capture([&] {
             return dots::run(command, args);
         });
