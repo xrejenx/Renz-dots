@@ -146,7 +146,10 @@ ShellRoot {
     readonly property var allBodies: root.bodies.concat(root.beltBodies)
 
     function bodyAt(c): int {
-        return root.allBodies.findIndex(b => b.row === c || (c.group && b.group === c.group));
+        // The row the list draws is a copy (rowsOf builds copies), so identity never matches
+        // here: switch rows match by step and id, and a row of a section by the section's
+        // name, so a hover always finds the body the sky actually lights for that row
+        return root.allBodies.findIndex(b => b.row.step === c.step && (b.row.id === c.id || (c.group && c.group === b.group)));
     }
 
     // the choice the pointer is on, in either pane, or -1. Pointing at a switch
@@ -445,7 +448,10 @@ ShellRoot {
             anchors.rightMargin: Theme.dp(4)
             bodies: root.bodies
             belt: root.beltBodies
-            beltFrom: root.choices.length
+            // the belt starts where the planets end IN allBodies: a section is one body, so
+            // that is bodies.length, not the row count (which was one more, and every belt
+            // hover and highlight landed on the body one before the one pointed at)
+            beltFrom: root.bodies.length
             stage: Math.min(root.step, 1)
             beltTitle: root.step === 2 ? "Apps" : root.step === 3 ? "Dotfiles extras" : "Features"
             focused: root.focused
