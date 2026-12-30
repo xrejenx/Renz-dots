@@ -41,10 +41,8 @@ PACMAN = re.compile(r"^\s*\(\s*(\d+)\s*/\s*(\d+)\s*\)")
 # dnf5's, which counts the same way in square brackets: "[ 3/41] foo-1.2 ..."
 DNF = re.compile(r"^\s*\[\s*(\d+)\s*/\s*(\d+)\s*\]")
 
-# Two phases, in the one pty, because sudo remembers a password per terminal: the password
-# (sudo -v) and the keepalive that keeps it warm, then install.sh, started only when the window
-# says "go" on a pipe of its own (CYKLER_GO_FD). A run given --yes has nobody to press Install
-# and goes straight through. "go" comes first and the flags after it, each ending in a NUL
+# the pty's first job: sudo once and keep it warm. the install is long and its
+# root parts come last, so a timestamp that expired mid-build would prompt again
 WRAPPER = r"""
 command -v sudo >/dev/null 2>&1 || exit 96
 sudo -v -p '[caelestia] password for %u: ' || exit 97
@@ -54,13 +52,6 @@ keep=$!
 trap 'kill "$keep" 2>/dev/null; sudo -k 2>/dev/null' EXIT
 cd "$CYKLER_SRC" || exit 98
 [ -f ./install.sh ] || exit 98
-if [ -n "$CYKLER_GO_FD" ]; then
-    IFS= read -r -d '' word <&"$CYKLER_GO_FD" || exit 95
-    [ "$word" = go ] || exit 95
-    args=()
-    while IFS= read -r -d '' word <&"$CYKLER_GO_FD"; do args+=("$word"); done
-    [ ${#args[@]} -gt 0 ] && set -- "${args[@]}"
-fi
 bash ./install.sh "$@"
 """
 
@@ -133,25 +124,13 @@ class Run:
         self.phase = "auth"
         self.progress = 0.0
         self.warnings = []
-        self.started = False
-        self.go_w = -1
-        # a run given --yes has nobody to press Install: it goes straight from the password in
-        self.straight = any(a in ("-y", "--yes") for a in self.a.install_args)
-        with open(os.path.join(self.dir, "runner.pid"), "w") as f:
-            f.write(str(os.getpid()))
 
     # --- the pty ---------------------------------------------------------
 
     def spawn(self):
-        go_r = -1
-        if not self.straight:
-            go_r, self.go_w = os.pipe()
         pid, fd = pty.fork()
         if pid == 0:
             env = dict(os.environ)
-            if go_r >= 0:
-                os.set_inheritable(go_r, True)
-                env["CYKLER_GO_FD"] = str(go_r)
             env.update({
                 "CYKLER_INSTALLER": "1",
                 "CYKLER_SRC": os.path.abspath(self.a.src),
@@ -162,8 +141,6 @@ class Run:
             })
             os.chdir(self.dir)
             os.execvpe("bash", ["bash", "-c", WRAPPER, "cykler-install"] + self.a.install_args, env)
-        if go_r >= 0:
-            os.close(go_r)
         self.pid = pid
         self.fd = fd
         fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 50, 132, 0, 0))
@@ -335,8 +312,6 @@ class Run:
                 continue
             if msg.get("cancel"):
                 self.cancel()
-            elif msg.get("go"):
-                self.go(msg.get("args"))
             elif self.ask is not None and msg.get("n") == self.ask["n"]:
                 value = str(msg.get("value", "")).replace("\n", " ")
                 kind = self.ask["kind"]
@@ -353,24 +328,6 @@ class Run:
         self.authok = True
         self.ev.emit("authok")
         self.set_progress(0.02)
-        if self.straight:
-            self.go(None)
-
-    # phase 2: install.sh, with the flags the window sent (or the ones the runner was started
-    # with, when it sent none). Heard once at most
-    def go(self, args):
-        if self.started:
-            return
-        self.started = True
-        if self.go_w >= 0:
-            try:
-                os.write(self.go_w, b"go\0" + b"".join(
-                    str(a).encode("utf-8", "replace").replace(b"\0", b"") + b"\0" for a in (args or [])))
-            except OSError:
-                pass
-            os.close(self.go_w)
-            self.go_w = -1
-        self.ev.emit("go")
 
     # --- lifetime ---------------------------------------------------------
 
@@ -393,9 +350,6 @@ class Run:
 
     def loop(self):
         ffd = os.open(self.fifo, os.O_RDONLY | os.O_NONBLOCK)
-        # a writer of our own, so the fifo never reads as closed between messages (a closed
-        # one has select report it ready with nothing to read, for the rest of the run)
-        self.fifo_w = os.open(self.fifo, os.O_WRONLY | os.O_NONBLOCK)
         try:
             while True:
                 try:
@@ -415,7 +369,6 @@ class Run:
                 self.tick()
         finally:
             os.close(ffd)
-            os.close(self.fifo_w)
         self.finish()
 
     def finish(self):
@@ -433,8 +386,6 @@ class Run:
             reason = "sudo is not installed, so the install cannot reach root"
         elif code == 97:
             reason = "The password was not accepted" if not self.timed_out else "The password prompt timed out"
-        elif code == 95:
-            reason = "The window went away before Install, so nothing was installed"
         elif code == 98:
             reason = "That folder has no install.sh to run"
         elif self.cancelled:
@@ -443,10 +394,6 @@ class Run:
             self.phase_to("done", PHASE_TEXT["done"])
         self.ev.emit("exit", code=code, reason=reason, cancelled=self.cancelled, warnings=self.warnings[-4:])
         self.log.close()
-        try:
-            os.unlink(os.path.join(self.dir, "runner.pid"))
-        except OSError:
-            pass
 
 
 # install.sh's own flags are flags too, so argparse must never see them: it
