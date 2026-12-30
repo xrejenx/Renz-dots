@@ -3,6 +3,7 @@
 #include <qdatastream.h>
 #include <qfileinfo.h>
 #include <qimagereader.h>
+#include <qloggingcategory.h>
 #include <qmimedatabase.h>
 
 #include <m3colours/hct.hpp>
@@ -11,6 +12,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <exception>
 #include <span>
 #include <type_traits>
 #include <utility>
@@ -34,6 +36,8 @@ constexpr int k_maxFrames = 300;
 constexpr int k_videoSamples = 16;
 
 static_assert(sizeof(m3colours::Argb) == sizeof(QRgb) && std::is_standard_layout_v<m3colours::Argb>);
+
+Q_LOGGING_CATEGORY(lcMedia, "caelestia.media", QtInfoMsg)
 
 QByteArray serialise(const Analysis& analysis) {
     QByteArray data;
@@ -215,7 +219,14 @@ QFuture<Analysis> analyseForPath(const QString& path) {
             if (const auto cached = deserialise(data); !cached.colours.isEmpty())
                 return cached;
 
-            const auto analysis = analysePixels(pixelsForFile(path));
+            // An empty analysis means the default scheme, which the callers handle; an exception
+            // escaping here would leave the shell without colours at all (nothing reads the failure)
+            Analysis analysis;
+            try {
+                analysis = analysePixels(pixelsForFile(path));
+            } catch (const std::exception& e) {
+                qCWarning(lcMedia) << "Failed to analyse" << path << e.what();
+            }
             if (!analysis.colours.isEmpty())
                 AnalysisCache::instance().store(AnalysisCache::keyForPath(path), serialise(analysis));
             return analysis;

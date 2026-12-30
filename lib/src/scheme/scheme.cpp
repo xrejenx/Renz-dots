@@ -102,12 +102,13 @@ std::optional<SchemeData> fromJson(const QJsonObject& json) {
     if (!ref)
         return std::nullopt;
 
+    // A state written by an older version can lack colours added since. The caller regenerates a
+    // complete one and saves it (wallpaper::currentScheme), so a missing colour is not reported
     const auto colours = json[u"colours"_s].toObject();
     bool complete = true;
     const auto colour = [&](const QString& key) -> QColor {
         const auto parsed = colourFromJson(colours[key]);
         if (!parsed) {
-            qCWarning(lcScheme) << "Scheme state is missing colour" << key;
             complete = false;
             return {};
         }
