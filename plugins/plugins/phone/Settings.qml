@@ -3,6 +3,9 @@ import QtQuick.Layouts
 import Caelestia.Config
 import Caelestia.I18n
 import qs.modules.nexus.common
+// Own singletons last: the implicit import of this directory loses to a shell module exporting the
+// same name, and an older file of that name left in an installed shell would be the one this gets
+import "."
 
 ColumnLayout {
     spacing: Tokens.spacing.extraSmall / 2

@@ -19,7 +19,8 @@ struct Args {
     std::optional<QString> config;
     std::optional<QString> source;
     std::optional<QString> branch;
-    bool noUpgrade = false;
+    // Off unless asked for with --system: the dots do not need the system brought up to date
+    bool upgrade = false;
     bool noBackup = false;
     bool noConfirm = false;
 };

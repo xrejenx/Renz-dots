@@ -1,5 +1,8 @@
 import QtQuick
 import Caelestia.I18n
+// Own singletons last: the implicit import of this directory loses to a shell module exporting the
+// same name, and an older file of that name left in an installed shell would be the one this gets
+import "."
 
 // The card in the utilities panel
 QtObject {

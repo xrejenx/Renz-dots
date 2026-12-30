@@ -21,6 +21,7 @@ struct ReviewInput {
     QHash<QString, QStringList> currentApps; // Configured argv per app before this run
     QStringList backupFiles;
     bool backupExists = false;
+    bool upgradeRequested = false; // Asked for on the command line, so the upgrade choice starts on
 };
 
 struct ReviewChoices {

@@ -179,6 +179,7 @@ Review review(const Traits& traits, const Args& args, const Context& context, co
             .currentApps = context.currentApps,
             .backupFiles = std::move(backupFiles),
             .backupExists = QFileInfo::exists(backupArchive()),
+            .upgradeRequested = args.upgrade,
         },
         .validation = std::move(validation),
     };

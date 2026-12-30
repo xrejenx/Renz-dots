@@ -183,8 +183,11 @@ Context getContext(const Traits& traits, const Args& args, packages::Mode mode, 
         throw std::runtime_error("dots not installed yet. Run `caelestia install` first.");
 
     std::optional<QFuture<packages::UpdateCheck>> systemUpdates;
-    if (traits.upgrade && !args.noUpgrade && context.backend)
-        systemUpdates = context.backend->updates(true);
+    // The package databases are refreshed only for an upgrade that was asked for: refreshed and then
+    // left without the upgrade, they would have the dots' packages installed against a newer system
+    // than the one in place. Without it the review still lists what the databases already know of
+    if (traits.upgrade && context.backend)
+        systemUpdates = context.backend->updates(args.upgrade);
 
     // Network bound, so run both the system update check and this in parallel
     loadSource(context, traits, interactive);
