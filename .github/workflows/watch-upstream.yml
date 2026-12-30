@@ -41,11 +41,12 @@ jobs:
           git remote add upstream "$UPSTREAM_URL" 2>/dev/null || git remote set-url upstream "$UPSTREAM_URL"
           git fetch --quiet upstream main
 
+          # The shell's history is in this repository with everything upstream had when it
+          # forked, so the commits upstream has and this does not are the ones made there
+          # since. The other way round would count the whole repository, so it is not shown.
           behind=$(git rev-list --count "HEAD..upstream/main")
-          ahead=$(git rev-list --count "upstream/main..HEAD")
           echo "behind=$behind" >> "$GITHUB_OUTPUT"
-          echo "ahead=$ahead" >> "$GITHUB_OUTPUT"
-          echo "Behind upstream by $behind commit(s), ahead by $ahead."
+          echo "Behind upstream by $behind commit(s)."
 
           if (( ! behind )); then
             exit 0
@@ -54,22 +55,23 @@ jobs:
           # Anything we already carry may also be a cherry-pick, so the count is
           # a hint rather than an exact merge cost; the log tells the real story
           {
-            echo "This fork is **${behind} commit(s) behind** [caelestia-dots/shell](https://github.com/caelestia-dots/shell) (and ${ahead} ahead)."
+            echo "This fork is **${behind} commit(s) behind** [caelestia-dots/shell](https://github.com/caelestia-dots/shell)."
             echo
             echo "Newest upstream commits:"
             echo
+            # shellcheck disable=SC2016  # the backticks in the format are markdown, not a command
             git log --no-decorate --format='- [`%h`](https://github.com/caelestia-dots/shell/commit/%H) %s' -15 "HEAD..upstream/main"
             if (( behind > 15 )); then
               echo "- ...and $((behind - 15)) more"
             fi
             echo
-            echo "Files touched upstream:"
+            echo "Files touched upstream since the fork (upstream keeps them at its root; here they are under \`shell/\`):"
             echo
             echo '```'
             git diff --stat "HEAD...upstream/main" | tail -20
             echo '```'
             echo
-            echo "Merge with \`git fetch upstream && git merge upstream/main\`, then re-run the Checks workflow."
+            echo "To merge them in under \`shell/\`: \`git fetch upstream && git merge -X subtree=shell upstream/main\`, then let the Build and Lint workflows run."
             echo
             echo "<sub>Updated automatically by the Watch upstream workflow. It edits this issue instead of opening a new one.</sub>"
           } > "$report"
