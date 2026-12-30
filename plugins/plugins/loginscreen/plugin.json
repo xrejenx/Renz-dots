@@ -11,7 +11,8 @@
     "features": [
         "Your colours and wallpaper",
         "Wi-Fi, battery and power menu",
-        "Optional fingerprint login"
+        "Optional fingerprint login",
+        "Wayland greeter on the screen you choose"
     ],
     "usage": "Installing fetches the theme from Renz-dots/plugins and asks for your password to put it in place. It shows the next time sddm starts, so at the next boot. Preview it first to see it in a window.",
     "service": "Service.qml",

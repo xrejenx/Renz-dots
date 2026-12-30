@@ -12,6 +12,8 @@
 #   login-screen.sh --remove                   take the theme and its /etc files out again
 #   login-screen.sh --fingerprint on|off       allow a fingerprint at the login screen, or stop
 #   login-screen.sh --network on|off           show the Wi-Fi name and signal on it, or stop
+#   login-screen.sh --wayland on|off           draw it on wayland (in labwc), or on x11 again
+#   login-screen.sh --output NAME|""           the one screen it is drawn on, or every screen
 #   login-screen.sh --preview                  open it in a window, without sddm
 #
 # --root-install and --root-remove are this script's own root half, run through pkexec.
@@ -31,6 +33,7 @@ CONF_D=/etc/sddm.conf.d
 THEME_CONF="$CONF_D/zz-novae.conf"
 OLD_THEME_CONF="$CONF_D/zz-cykler-caelestia.conf"
 GREETER_CONF="$CONF_D/caelestia-greeter.conf"
+WAYLAND_CONF="$CONF_D/zz-novae-wayland.conf"
 PAM_SDDM=/etc/pam.d/sddm
 NET_UNIT=/etc/systemd/system/caelestia-sddm-net.service
 NET_TIMER=/etc/systemd/system/caelestia-sddm-net.timer
@@ -78,6 +81,24 @@ network_on() {
     [[ -e $NET_TIMER ]]
 }
 
+# sddm reads /etc/sddm.conf first and then conf.d in name order; the last file
+# to say which display server draws the greeter wins
+display_server() {
+    local f line
+    for f in /etc/sddm.conf "$CONF_D"/*.conf; do
+        [[ -f $f ]] || continue
+        line=$(sed -n '/^\[General\]/,/^\[/s/^[[:space:]]*DisplayServer=//p' "$f" | tail -1 | tr -d '[:space:]')
+        [[ -n $line ]] && printf '%s' "$line"
+    done
+    return 0
+}
+
+# the screen install-theme.sh was last given, kept in the installed theme
+greeter_output() {
+    [[ -x $THEME_DIR/sddm-outputs.sh ]] || return 0
+    "$THEME_DIR/sddm-outputs.sh" --current
+}
+
 # The display manager that owns the seat, if it is not sddm: only one can, and sddm is left
 # switched off rather than fighting it
 other_dm() {
@@ -95,6 +116,11 @@ status() {
     printf 'fingerprint=%s\n' "$(fingerprint_on && echo 1 || echo 0)"
     printf 'fingerprintAvailable=%s\n' "$(fingerprint_available && echo 1 || echo 0)"
     printf 'network=%s\n' "$(network_on && echo 1 || echo 0)"
+    printf 'wayland=%s\n' "$([[ $(display_server) == wayland ]] && echo 1 || echo 0)"
+    printf 'output=%s\n' "$(greeter_output)"
+    outputs=""
+    [[ -x $THEME_DIR/sddm-outputs.sh ]] && outputs=$("$THEME_DIR/sddm-outputs.sh" 2>/dev/null | tr '\n' ' ' | sed 's/ $//')
+    printf 'outputs=%s\n' "$outputs"
     printf 'checkout=%s\n' "$([[ -d $PLUGINS_DIR/.git ]] && echo 1 || echo 0)"
 }
 
@@ -146,11 +172,12 @@ paint() {
 
 apply() {
     local fingerprint=$1 network=$2
+    shift 2
     theme_installed || fail "The login screen is not installed yet"
     [[ -d $PLUGINS_DIR/.git ]] || fetch
     mapfile -t flags < <(theme_flags "$fingerprint" "$network")
     theme_current && flags+=(--current)
-    as_root --root-install "$PLUGINS_DIR" "${flags[@]}"
+    as_root --root-install "$PLUGINS_DIR" "${flags[@]}" "$@"
     paint
 }
 
@@ -173,6 +200,20 @@ root_install() {
 
     local other
     other=$(other_dm)
+    # the wayland greeter is hosted by labwc, and its screen is chosen with wlr-randr
+    if [[ " $* " == *" --wayland "* ]]; then
+        for pkg in labwc wlr-randr; do
+            have "$pkg" && continue
+            say "Installing $pkg, which draws the wayland login screen"
+            if have pacman; then
+                pacman -S --needed --noconfirm "$pkg"
+            elif have dnf; then
+                dnf install -y "$pkg"
+            else
+                fail "Install $pkg with your package manager, then try again"
+            fi
+        done
+    fi
     if [[ -n $other ]]; then
         say "$other is the display manager, so sddm is left switched off"
     elif [[ $(systemctl is-enabled sddm.service 2>/dev/null) != enabled ]]; then
@@ -198,7 +239,14 @@ root_remove() {
         have systemctl && systemctl daemon-reload || true
     fi
 
-    rm -f "$THEME_CONF" "$OLD_THEME_CONF"
+    rm -f "$THEME_CONF" "$OLD_THEME_CONF" "$WAYLAND_CONF"
+    # the labwc startup file install-theme.sh wrote for the greeter, and nothing else there
+    local sddm_home autostart
+    sddm_home=$(getent passwd sddm 2>/dev/null | cut -d: -f6 || true)
+    autostart="${sddm_home:-/var/lib/sddm}/.config/labwc/autostart"
+    if grep -qsF "written by (novae|cykler-caelestia)'s install-theme.sh" "$autostart"; then
+        rm -f "$autostart"
+    fi
     # only the copy install-theme.sh wrote; a GreeterEnvironment someone set by hand stays
     if grep -Eqs "written by (novae|cykler-caelestia)'s install-theme.sh" "$GREETER_CONF"; then
         rm -f "$GREETER_CONF"
@@ -234,6 +282,23 @@ case "${1:-}" in
         [[ ${2:-} == on || ${2:-} == off ]] || fail "--network takes on or off"
         apply "" "$2"
         say "The Wi-Fi chip is $2."
+        ;;
+    --wayland)
+        [[ ${2:-} == on || ${2:-} == off ]] || fail "--wayland takes on or off"
+        if [[ $2 == on ]]; then
+            apply "" "$(network_on && echo on || echo off)" --wayland
+        else
+            apply "" "$(network_on && echo on || echo off)" --x11
+        fi
+        say "The login screen is drawn on $2."
+        ;;
+    --output)
+        apply "" "$(network_on && echo on || echo off)" --output "${2-}"
+        if [[ -n ${2:-} ]]; then
+            say "The login screen is drawn on $2."
+        else
+            say "The login screen is drawn on every screen."
+        fi
         ;;
     --preview)
         [[ -d $PLUGINS_DIR/.git ]] || fetch
