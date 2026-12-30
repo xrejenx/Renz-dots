@@ -1,0 +1,5 @@
+#!/usr/bin/env sh
+
+# Utility script for running caelestia from the build dir
+
+exec "$(dirname "$0")/../build/src/caelestia" "$@"
