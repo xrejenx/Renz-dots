@@ -34,7 +34,7 @@ repo="${2:-}"
 branch="${3:-main}"
 stash="${4:-no}"
 
-if [[ -z "$mode" || -z "$repo" || ! -d "$repo/.git" ]]; then
+if [[ -z "$mode" || -z "$repo" ]] || [[ $(git -C "$repo" rev-parse --is-inside-work-tree 2>/dev/null || true) != true ]]; then
     echo "ERROR:not a git checkout: $repo"
     exit 1
 fi
