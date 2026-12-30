@@ -370,16 +370,16 @@ if [[ $DISPLAY == wayland ]]; then
         {
             printf '%s\n' \
                 "#!/bin/sh" \
-                "$LABWC_MARKER. labwc runs this as the sddm user once it is up" \
-                "(greeter-compositor.sh in the theme says where from): the login screen is drawn on" \
-                "one screen, $OUTPUT at 0,0, and every other one is switched off until the session" \
-                "takes over. if $OUTPUT is not connected nothing is touched: the login screen then" \
-                "shows on every screen rather than on none." \
+                "$LABWC_MARKER. labwc runs this as the sddm user once it is up, from the" \
+                "# directory greeter-compositor.sh in the theme names: the login screen is drawn" \
+                "# on one screen, $OUTPUT at 0,0, and every other one is switched off until the" \
+                "# session takes over. if $OUTPUT is not connected nothing is touched: the login" \
+                "# screen then shows on every screen rather than on none." \
                 "output=$OUTPUT"
             cat <<'EOF'
 randr=$(command -v wlr-randr 2>/dev/null) || exit 0
 # every screen the compositor has: wlr-randr lists them as `NAME "description"`
-connected=$("$randr" 2>/dev/null | awk 'NF && !/^[ \t]/ { print $1 }') || exit 0
+connected=$("$randr" 2>/dev/null | awk 'NF && !/^[ \t]/ { print $1 }' | tr '\n' ' ') || exit 0
 case " $connected " in
     *" $output "*) ;;
     *) exit 0 ;;
@@ -390,7 +390,7 @@ for screen in $connected; do
     [ "$screen" = "$output" ] || set -- "$@" --output "$screen" --off
 done
 # a compositor still coming up may refuse the first
-for try in 1 2 3; do
+for _ in 1 2 3; do
     "$randr" "$@" && exit 0
     sleep 1
 done
