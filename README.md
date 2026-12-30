@@ -120,6 +120,13 @@ moving your own Hyprland config aside, turning off another password prompt or no
 that would hide the shell's, and the anonymous install count. A flag from the table below answers its
 question ahead of time.
 
+**Starting the shell.** A successful install applies `autostartup.sh` itself, so the shell starts
+whenever Hyprland starts and a reboot brings the desktop up on its own — no `caelestia shell start`
+by hand. It only edits your Hyprland config: a marked `hl.on` handler in `hyprland.lua`, or
+`exec-once` in a plain `hyprland.conf`, whichever you keep — and it is idempotent, so running it
+again never adds a second one. Run `./autostartup.sh` by hand anytime, `--remove` takes it out, and
+`--status` says whether it is set.
+
 The window is drawn by `quickshell`. On a fresh Arch install with no desktop yet, run from the text
 console, the installer offers to put in Hyprland and quickshell and start a bare session with only the
 window in it (`--gui` does this without asking); the session ends when the window closes. On Fedora,

@@ -2469,6 +2469,17 @@ if (( ${#FAILED_ADDONS[@]} )); then
     echo "    $retry --with $(IFS=,; echo "${FAILED_ADDONS[*]}")"
     echo
 fi
+# The one thing left for a reboot to bring the desktop up on its own: the shell starting
+# with Hyprland. The repository's autostartup applies it when it can -- it adds the start
+# to the Hyprland config this account keeps (or sees it is already there, from these
+# dotfiles' own config or by hand), changes nothing when it is set, and says what it did.
+if [[ -f $SRC/autostartup.sh ]]; then
+    if out=$("$SRC/autostartup.sh" 2>&1); then
+        [[ -n $out ]] && printf '==> %s\n' "$out"
+    else
+        printf 'WARNING: %s\n' "$out"
+    fi
+fi
 if shell_autostarts; then
     [[ ${CYKLER_INSTALLER:-0} == 1 ]] && echo "@@cykler:note autostarts"
     echo "${done_word}Log out and back in to start the shell, or start it now with: caelestia shell start -d"
