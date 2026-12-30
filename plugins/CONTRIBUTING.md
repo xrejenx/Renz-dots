@@ -3,6 +3,9 @@
 A plugin is a folder with a `plugin.json` and some QML. The shell loads it from *Nexus → Plugins*;
 nothing in the shell has to change for a new one.
 
+The paths below are relative to `plugins/` in [Renz-dots](https://github.com/xrejenx/Renz-dots):
+the store is `plugins/plugins/`, the template `plugins/template/` and the check `plugins/check.py`.
+
 ## Start from the template
 
 ```sh
