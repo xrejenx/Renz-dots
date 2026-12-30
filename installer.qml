@@ -249,7 +249,10 @@ ShellRoot {
                 return;
             const next = {};
             for (const r of root.groupRows(c))
-                next[r.step + "/" + r.id] = r === c;
+                // by name, not by object: groupRows returns the rows as they were parsed,
+                // while this is the copy the window drew, so r === c is never true and a
+                // click turned every option of the section off, the clicked one included
+                next[r.step + "/" + r.id] = r.step === c.step && r.id === c.id;
             root.picks = Object.assign({}, root.picks, next);
             return;
         }
