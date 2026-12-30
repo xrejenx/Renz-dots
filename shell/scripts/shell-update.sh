@@ -69,17 +69,27 @@ installed_rev() { sed -n 's/^GitRevision=//p' "$(installed_ini "$1")" 2>/dev/nul
 # One from a package is the package manager's to update
 packaged() { grep -qs '^Distributor=.*(package:' "$(installed_ini "$1")"; }
 
-# Prints where the checkout of lib or cli is: next to this one, or where install-deps.sh keeps its
-# own, which an install from before the rename has under the old name
+# Prints where the checkout of lib or cli is: lib/ or cli/ of this same repository (a clone of
+# Renz-dots has all of them in one checkout), next to this one as a checkout of its own, or
+# where install-deps.sh keeps its own, which an install from before the rename has under the
+# old name
 part_dir() {
-    local data="${XDG_DATA_HOME:-$HOME/.local/share}" dir project=caelestia
+    local data="${XDG_DATA_HOME:-$HOME/.local/share}" dir project=caelestia top
     [[ "$1" == cli ]] && project=caelestia-cli
     dir="$(dirname "$repo")/$1"
-    # any folder can be called lib, and upstream's has the same project name
-    if [[ -e "$dir/.git" ]] && grep -qsE "^project\($project[ )]" "$dir/CMakeLists.txt" &&
-        git -C "$dir" remote -v 2>/dev/null | grep -q "novae-dots/$1"; then
-        echo "$dir"
-        return 0
+    # Any folder can be called lib, and upstream's has the same project name, so the project
+    # line in CMakeLists.txt is what says it is the one. In one repository with the shell there
+    # is no remote of its own to tell it by, so the repository is: the same one as the shell's
+    if grep -qsE "^project\($project[ )" "$dir/CMakeLists.txt"; then
+        top=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)
+        if [[ -n "$top" && "$top" == "$(git -C "$repo" rev-parse --show-toplevel 2>/dev/null)" ]]; then
+            echo "$dir"
+            return 0
+        fi
+        if [[ -e "$dir/.git" ]] && git -C "$dir" remote -v 2>/dev/null | grep -qE "(novae-dots|xrejenx/(nov-|Renz-))"; then
+            echo "$dir"
+            return 0
+        fi
     fi
     for dir in "$data/novae/$1" "$data/cykler-caelestia/$1"; do
         if [[ -e "$dir/.git" ]]; then
@@ -288,7 +298,7 @@ check)
         packaged "$part" && continue
         dir=${!part}
         if [[ -z "$dir" ]]; then
-            latest=$(timeout 25 git ls-remote "https://github.com/novae-dots/$part.git" refs/heads/main 2>/dev/null | cut -f1)
+            latest=$(timeout 25 git ls-remote "https://github.com/xrejenx/Renz-dots.git" refs/heads/main 2>/dev/null | cut -f1)
             if [[ -n "$latest" && "$latest" != "$(installed_rev "$part")" ]]; then
                 echo "WARN:The $part has an update, but its checkout was not found next to the shell's, so it is left out"
             fi

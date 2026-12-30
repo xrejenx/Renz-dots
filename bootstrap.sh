@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 #
-# bootstrap.sh — one-line installer: clones these dotfiles and hands off to install.sh,
-# which clones and builds the shell itself.
+# bootstrap.sh — one-line installer: clones Renz-dots and hands off to install.sh, which
+# builds the lib, the cli and the shell from that same checkout.
 #
 # Usage (from anywhere, needs nothing checked out first):
-#   curl -fsSL https://raw.githubusercontent.com/novae-dots/dotfiles/main/bootstrap.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/xrejenx/Renz-dots/main/bootstrap.sh | bash
 #
 # Pass install.sh's own flags through after --:
 #   curl -fsSL .../bootstrap.sh | bash -s -- -y
@@ -17,9 +17,10 @@
 
 set -euo pipefail
 
-REPO_URL="https://github.com/novae-dots/dotfiles.git"
-# not novae: that is where install.sh puts the shell
-DEST="novae-dotfiles"
+REPO_URL="https://github.com/xrejenx/Renz-dots.git"
+# One repository for everything: the dotfiles at its root, the shell in shell/, the lib in
+# lib/, the cli in cli/ and the plugins in plugins/, all built from this one checkout
+DEST="Renz-dots"
 # an earlier run's copy, from before the project was renamed
 if [[ ! -e $DEST && -d cykler-caelestia-dotfiles/.git ]]; then
     DEST="cykler-caelestia-dotfiles"

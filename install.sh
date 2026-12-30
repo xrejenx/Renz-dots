@@ -41,11 +41,20 @@
 
 set -euo pipefail
 
-SHELL_URL="https://github.com/novae-dots/shell.git"
-DOTS_URL="https://github.com/novae-dots/dotfiles.git"
-PLUGINS_URL="https://github.com/novae-dots/plugins.git"
+SHELL_URL="https://github.com/xrejenx/Renz-dots.git"
+DOTS_URL="https://github.com/xrejenx/Renz-dots.git"
+PLUGINS_URL="https://github.com/xrejenx/Renz-dots.git"
+# Everything is in this one repository: the dotfiles at its root, the shell in shell/, the lib
+# in lib/, the cli in cli/ and the plugins in plugins/. Those checkouts are used when they are
+# there, which is whenever this runs from a clone of Renz-dots; the separate clones below are
+# only for an install from a copy of the dotfiles alone (SRC is this script's folder)
+SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # the shell looks for its checkout here when nothing else says where it is
-SHELL_DIR="${CAELESTIA_SHELL_DIR:-$HOME/novae}"
+if [[ -z ${CAELESTIA_SHELL_DIR:-} && -f $SRC/shell/shell.qml ]]; then
+    SHELL_DIR="$SRC/shell"
+else
+    SHELL_DIR="${CAELESTIA_SHELL_DIR:-$HOME/novae}"
+fi
 PLUGINS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/novae/plugins"
 # installs from before the project was renamed from cykler-caelestia keep the folders they have
 if [[ -z ${CAELESTIA_SHELL_DIR:-} && ! -e $SHELL_DIR && -f $HOME/cykler-caelestia/scripts/shell-update.sh ]]; then
@@ -55,6 +64,8 @@ OLD_PLUGINS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/cykler-caelestia/plugins"
 if [[ ! -d $PLUGINS_DIR/.git && -d $OLD_PLUGINS_DIR/.git ]]; then
     PLUGINS_DIR="$OLD_PLUGINS_DIR"
 fi
+# the plugins, from this repository when it has them (no checkout of their own then)
+[[ -f $SRC/plugins/sddm/install-theme.sh ]] && PLUGINS_DIR="$SRC/plugins"
 # --list-* need the shell's helpers, so they run once every flag (--shell-dir too) is read
 LIST=""
 # optional components of manifest.toml for caelestia install; unset asks, when it can
@@ -916,8 +927,12 @@ install_sddm() {
     sudo systemctl enable sddm
 }
 
-# novae-dots/plugins, which has the login screen's theme, in a checkout of its own
+# novae-dots/plugins, which has the login screen's theme: plugins/ of this repository when it is
+# here, otherwise a checkout of its own
 fetch_plugins() {
+    if [[ $PLUGINS_DIR == "$SRC"/plugins ]]; then
+        return 0
+    fi
     if [[ -d $PLUGINS_DIR/.git ]]; then
         git -C "$PLUGINS_DIR" pull --ff-only --quiet ||
             echo "==> Could not update the plugins checkout; using the one already there."
@@ -1040,6 +1055,24 @@ phase() {
 # output the installer window reads stays clean.
 SHELL_READY=false
 ensure_shell() {
+    # In a clone of Renz-dots the shell is shell/, right here: nothing to clone or update, and
+    # the whole repository is what --update brings up to date (the checkout is this script's
+    # folder, not shell/, so the pull covers the lib, the cli and the plugins along with it)
+    if [[ $SHELL_DIR == "$SRC"/shell ]]; then
+        if [[ ${1:-} == --update && -z $(git -C "$SRC" status --porcelain 2>/dev/null) ]]; then
+            if git -C "$SRC" pull --ff-only --quiet 2>/dev/null; then
+                echo "==> Updated the checkout at $SRC." >&2
+            else
+                echo "==> Could not update the checkout at $SRC; using it as it is." >&2
+            fi
+        elif [[ ${1:-} == --update ]]; then
+            echo "==> Using the checkout at $SRC as it is: it has local changes." >&2
+        fi
+        SHELL_DIR=$(cd "$SHELL_DIR" && pwd)
+        export CAELESTIA_SHELL_DIR=$SHELL_DIR
+        SHELL_READY=true
+        return 0
+    fi
     if [[ -d $SHELL_DIR/.git ]]; then
         if [[ ! -f $SHELL_DIR/scripts/shell-update.sh ]]; then
             echo "$SHELL_DIR is a git checkout, but not of the shell. Pass --shell-dir to put the shell somewhere else." >&2

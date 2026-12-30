@@ -16,7 +16,7 @@
 # and builds what neither has from source; see scripts/fedora-build.sh.
 #
 # On both, caelestia-lib and the cli (the `caelestia` command) are built from this
-# fork's own repos, novae-dots/lib and novae-dots/cli, the way install.sh
+# same checkout as the shell (lib/ and cli/ of Renz-dots), the way install.sh
 # builds the shell. The AUR caelestia-lib and caelestia-cli are upstream's builds,
 # which install the same files, so they are removed first if they are there.
 #
@@ -50,8 +50,14 @@ LIST_FEATURES="${LIST_FEATURES:-false}"
 KNOWN_FEATURES="${KNOWN_FEATURES:-false}"
 REBUILD_LIBCAVA="${REBUILD_LIBCAVA:-false}"
 # The distro and build helpers are the shell's, from its checkout (install.sh clones it first
-# and says where). Run on its own, this looks where install.sh would have put it.
-SHELL_SCRIPTS="${CAELESTIA_SHELL_DIR:-$HOME/novae}/scripts"
+# and says where). Run on its own, this looks where install.sh would have put it, or in shell/
+# of this repository when it is a clone of Renz-dots
+SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [[ -z ${CAELESTIA_SHELL_DIR:-} && -f $SRC/shell/scripts/distro.sh ]]; then
+    SHELL_SCRIPTS="$SRC/shell/scripts"
+else
+    SHELL_SCRIPTS="${CAELESTIA_SHELL_DIR:-$HOME/novae}/scripts"
+fi
 # a checkout from before the project was renamed from cykler-caelestia
 if [[ -z ${CAELESTIA_SHELL_DIR:-} && ! -f $SHELL_SCRIPTS/distro.sh && -f $HOME/cykler-caelestia/scripts/distro.sh ]]; then
     SHELL_SCRIPTS="$HOME/cykler-caelestia/scripts"
@@ -233,9 +239,21 @@ fi
 # build finds the lib with find_package and where the AUR packages would have
 # put them. Each is kept in a checkout of its own, like the plugins, and brought
 # up to date on the next run when it is clean, so a rerun builds what is current.
-CAELESTIA_LIB_URL=https://github.com/novae-dots/lib.git
-CAELESTIA_CLI_URL=https://github.com/novae-dots/cli.git
+# Only for an install from a copy of the dotfiles alone: in a clone of Renz-dots the lib and
+# the cli are built from lib/ and cli/ of that checkout (see CAELESTIA_MONO_LIB below)
+CAELESTIA_LIB_URL=https://github.com/xrejenx/nov-lib.git
+CAELESTIA_CLI_URL=https://github.com/xrejenx/nov-cli.git
 CAELESTIA_SRC_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/novae"
+# In a clone of Renz-dots the lib and the cli are lib/ and cli/ of the same checkout, so there
+# is nothing to clone: those are built as they are, and ./install.sh --update (or git pull) is
+# what brings them up to date, along with the shell and the dotfiles
+if [[ -f $SRC/lib/CMakeLists.txt && -f $SRC/cli/CMakeLists.txt ]]; then
+    CAELESTIA_MONO_LIB="$SRC/lib"
+    CAELESTIA_MONO_CLI="$SRC/cli"
+else
+    CAELESTIA_MONO_LIB=""
+    CAELESTIA_MONO_CLI=""
+fi
 # ftxui from source, for where no package has 7 or newer (Fedora, or Arch with
 # --repo-only) or the one there is does not link. Into /usr/local, so it never steps on a package's files
 CAELESTIA_FTXUI_VER=7.0.3
@@ -379,6 +397,17 @@ caelestia_build_cli_stack() {
             return 1
         fi
     fi
+    if [[ -n $CAELESTIA_MONO_LIB ]]; then
+        # lib/ and cli/ of this checkout: built as they are, nothing cloned or pulled
+        echo
+        echo "==> Building caelestia-lib from $CAELESTIA_MONO_LIB"
+        caelestia_cmake_install "$CAELESTIA_MONO_LIB" || return 1
+        sudo ldconfig
+        echo
+        echo "==> Building the cli from $CAELESTIA_MONO_CLI"
+        caelestia_cmake_install "$CAELESTIA_MONO_CLI" -Dftxui_DIR="$ftxui_dir" || return 1
+        return 0
+    fi
     echo
     echo "==> Building caelestia-lib from $CAELESTIA_LIB_URL"
     caelestia_checkout "$CAELESTIA_LIB_URL" "$src_lib" &&
@@ -395,7 +424,11 @@ caelestia_build_cli_stack() {
 caelestia_offer_cli_stack() {
     echo
     echo "==> caelestia-lib and the cli (the \`caelestia\` command) are built from source, from"
-    echo "    novae-dots/lib and novae-dots/cli. The shell builds against the lib,"
+    if [[ -n $CAELESTIA_MONO_LIB ]]; then
+        echo "    lib/ and cli/ of this checkout. The shell builds against the lib,"
+    else
+        echo "    the lib and cli repositories. The shell builds against the lib,"
+    fi
     echo "    so neither is optional."
     if confirm "Build and install them now?"; then
         caelestia_build_cli_stack ||
