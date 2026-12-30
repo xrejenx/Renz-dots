@@ -226,7 +226,7 @@ class GeneralBattery : public settings::ObjectNode {
 class GeneralScreenTime : public settings::ObjectNode {
     CONFIG_NODE(GeneralScreenTime, settings::ObjectNode)
 
-    // NOTE(fork): a plugin's own now (novae-dots/plugins); only here for scripts/caelestia-plugins.py to carry over
+    // NOTE(fork): a plugin's own now (Renz-dots/plugins); only here for scripts/caelestia-plugins.py to carry over
     CONFIG_GLOBAL_PROPERTY(bool, enabled, false)
     // Also record which websites a Firefox-family browser was on, by domain
     CONFIG_GLOBAL_PROPERTY(bool, websites, true)

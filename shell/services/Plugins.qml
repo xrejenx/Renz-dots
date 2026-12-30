@@ -9,7 +9,7 @@ import Caelestia.Config
 import Caelestia.I18n
 import qs.utils
 
-// NOTE(fork): the plugins that live outside the shell, in novae-dots/plugins. Each is a folder with a
+// NOTE(fork): the plugins that live outside the shell, in Renz-dots/plugins. Each is a folder with a
 // plugin.json saying what it is and which of its files go where; scripts/caelestia-plugins.py fetches,
 // installs and removes them, and this keeps the result and starts what is installed. One can also be
 // added from anybody else's repository, and is then only updated from there.

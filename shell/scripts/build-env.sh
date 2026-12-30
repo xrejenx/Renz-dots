@@ -103,7 +103,7 @@ caelestia_lib_found() {
     return $rc
 }
 
-CAELESTIA_INSTALL_CMD="curl -fsSL https://raw.githubusercontent.com/novae-dots/dotfiles/main/bootstrap.sh | bash"
+CAELESTIA_INSTALL_CMD="curl -fsSL https://raw.githubusercontent.com/xrejenx/Renz-dots/main/bootstrap.sh | bash"
 
 # v0.5.0 and older had no caelestia-lib, and their update page's shell-update.sh knows nothing of
 # it. That old script is still the one running when it sources this file from the version it has

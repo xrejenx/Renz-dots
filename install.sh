@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # install.sh — full first-time install of novae (Arch Linux or Fedora): the
-# shell, built from a checkout of novae-dots/shell, and these dotfiles around it
+# shell, built from a checkout of Renz-dots/shell, and these dotfiles around it
 #
 # Usage:
 #   ./install.sh                        # install dependencies, then build and install;
@@ -927,7 +927,7 @@ install_sddm() {
     sudo systemctl enable sddm
 }
 
-# novae-dots/plugins, which has the login screen's theme: plugins/ of this repository when it is
+# Renz-dots/plugins, which has the login screen's theme: plugins/ of this repository when it is
 # here, otherwise a checkout of its own
 fetch_plugins() {
     if [[ $PLUGINS_DIR == "$SRC"/plugins ]]; then

@@ -5,7 +5,7 @@ import Quickshell
 import qs.services
 
 // NOTE(fork): the in-shell player, as everything that shows what is playing sees it. The player itself
-// is the music plugin (novae-dots/plugins), which hands its own over through the "player" slot; without
+// is the music plugin (Renz-dots/plugins), which hands its own over through the "player" slot; without
 // one, this is a player with nothing in it, so nobody asking has to know whether there is one
 Singleton {
     id: root

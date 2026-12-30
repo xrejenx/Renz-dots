@@ -219,7 +219,7 @@ All configuration options are in `~/.config/caelestia/cli.json`.
         }
     },
     "dots": {
-        "url": "https://github.com/novae-dots/dotfiles.git",
+        "url": "https://github.com/xrejenx/Renz-dots.git",
         "branch": "main"
     }
 }

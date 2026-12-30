@@ -115,7 +115,7 @@ Variants {
         readonly property bool pointerFromDrawers: !deskHover.hovered && (drawersPointer?.containsMouse ?? false) && !(widgetsLoader.screenState?.dashboard ?? false) && !(widgetsLoader.screenState?.launcher ?? false)
 
         // NOTE(fork): what the desktop's plugin slots are handed, here so the overlay above windows
-        // can read it as well (see modules/plugins). Described in novae-dots/plugins' CONTRIBUTING.md
+        // can read it as well (see modules/plugins). Described in Renz-dots/plugins' CONTRIBUTING.md
         readonly property DesktopHost pluginHost: DesktopHost {
             screen: win.modelData
             covered: insets.hidden || PowerSaving.pausePlugins

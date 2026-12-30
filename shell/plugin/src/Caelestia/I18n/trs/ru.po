@@ -11361,8 +11361,8 @@ msgstr "Доступно обновление репозитория"
 
 #: modules/nexus/pages/services/NotificationsPage.qml
 #: modules/nexus/SettingsIndex.qml
-msgid "New commit on novae-dots/shell"
-msgstr "Новый коммит в novae-dots/shell"
+msgid "New commit on Renz-dots/shell"
+msgstr "Новый коммит в Renz-dots/shell"
 
 #: modules/nexus/pages/ServicesPage.qml
 msgctxt "lyrics backend"

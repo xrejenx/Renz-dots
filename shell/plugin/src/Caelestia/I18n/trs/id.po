@@ -8272,7 +8272,7 @@ msgid "Repo update available"
 msgstr "Tersedia pemutakhiran repo"
 
 #: modules/nexus/pages/services/NotificationsPage.qml modules/nexus/SettingsIndex.qml
-msgid "New commit on novae-dots/shell"
+msgid "New commit on Renz-dots/shell"
 msgstr "Komit baru pada novae-dots / shell"
 
 #: modules/nexus/pages/ServicesPage.qml

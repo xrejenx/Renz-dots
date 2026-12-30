@@ -6,7 +6,7 @@ import qs.services
 
 // NOTE(fork): a place plugins can draw in. Everything the installed plugins list under this slot's
 // name in their plugin.json is loaded here, filling it, and handed `host`: what the place knows that
-// a plugin might need. CONTRIBUTING.md in novae-dots/plugins lists the slots and what each host has.
+// a plugin might need. CONTRIBUTING.md in Renz-dots/plugins lists the slots and what each host has.
 Item {
     id: root
 

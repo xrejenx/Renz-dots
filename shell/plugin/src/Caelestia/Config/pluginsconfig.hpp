@@ -103,7 +103,7 @@ class PluginsBuilds : public settings::ObjectNode {
     CONFIG_GLOBAL_PROPERTY(bool, enabled, false)
 };
 
-// NOTE(fork): all of these are plugins of their own now (novae-dots/plugins) and keep their settings in
+// NOTE(fork): all of these are plugins of their own now (Renz-dots/plugins) and keep their settings in
 // ~/.config/caelestia/plugins. Nothing reads any of this any more; it stays so
 // that a shell.json from before is not reported as having unknown options, and still has its values
 // for scripts/caelestia-plugins.py to carry over

@@ -4,7 +4,7 @@
 # paints the login screen from the palette the shell is wearing. sddm runs
 # before anyone logs in, so it cannot read a per-user palette -- the colours
 # have to live in the theme itself, under users/<account>/, which
-# install-theme.sh (novae-dots/plugins) leaves world-writable for exactly this.
+# install-theme.sh (Renz-dots/plugins) leaves world-writable for exactly this.
 #
 # the shell's scheme is plain json (state/caelestia/scheme.json), so unlike
 # lucid's version of this script there is nothing to ask the running shell:

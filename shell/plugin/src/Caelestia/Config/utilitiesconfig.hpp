@@ -114,7 +114,7 @@ class UtilitiesCards : public settings::ObjectNode {
     CONFIG_PROPERTY(bool, keepAwake, true)
     CONFIG_PROPERTY(bool, recorder, true)
     CONFIG_PROPERTY(bool, quickToggles, true)
-    // NOTE(fork): a plugin's own now (novae-dots/plugins); only here for scripts/caelestia-plugins.py to carry over
+    // NOTE(fork): a plugin's own now (Renz-dots/plugins); only here for scripts/caelestia-plugins.py to carry over
     CONFIG_PROPERTY(bool, phoneShare, false)
     CONFIG_PROPERTY(bool, phoneShareAutoHide, false)
     CONFIG_PROPERTY(bool, appVolumes, false)

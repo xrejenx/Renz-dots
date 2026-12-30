@@ -20,7 +20,7 @@ class SidebarConfig : public settings::ObjectNode {
     // The Chrome dino game in the notifications tab, started with space while the tab has nothing
     // to show (modules/notifpopout/Content.qml)
     CONFIG_PROPERTY(bool, dinoGame, false)
-    // NOTE(fork): a plugin's own now (novae-dots/plugins); only here for scripts/caelestia-plugins.py to carry over
+    // NOTE(fork): a plugin's own now (Renz-dots/plugins); only here for scripts/caelestia-plugins.py to carry over
     CONFIG_PROPERTY(bool, music, true)
     // Which of the sidebar tabs are shown. The notification dock is always the first tab, so it
     // has no setting of its own (modules/notifpopout/Content.qml)
@@ -30,7 +30,7 @@ class SidebarConfig : public settings::ObjectNode {
     CONFIG_ENUM_PROPERTY(TodoClearAfter, clearCompletedAfter, TodoClearAfter::Never)
     CONFIG_PROPERTY(bool, notes, true)
     // The AI chat tab, with conversations saved between sessions
-    // It is a plugin now (novae-dots/plugins); this is only here for scripts/caelestia-plugins.py to carry over
+    // It is a plugin now (Renz-dots/plugins); this is only here for scripts/caelestia-plugins.py to carry over
     CONFIG_PROPERTY(bool, aiChat, false)
 };
 

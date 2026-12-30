@@ -2,7 +2,7 @@
 
 <div align=center>
 
-Everything around [the shell](https://github.com/novae-dots/shell) in one install: the
+Everything around [the shell](https://github.com/xrejenx/Renz-dots/tree/main/shell) in one install: the
 Hyprland config with a key for every shell feature, the terminal and editor configs, and themes for
 your other apps that follow the shell's colours.
 
@@ -14,10 +14,10 @@ tied to one machine: monitors, your own keybinds and the shell's settings live i
 
 | Repo | What it is |
 |---|---|
-| [shell](https://github.com/novae-dots/shell) | The shell itself, built from source by the installer here |
-| [cli](https://github.com/novae-dots/cli) | The `caelestia` command, which deploys and updates these dotfiles |
-| [lib](https://github.com/novae-dots/lib) | caelestia-lib, the C++ library the cli and the shell's plugin are built on |
-| [plugins](https://github.com/novae-dots/plugins) | Add-ons outside the shell, such as the SDDM login screen |
+| [shell](https://github.com/xrejenx/Renz-dots/tree/main/shell) | The shell itself, built from source by the installer here |
+| [cli](https://github.com/xrejenx/Renz-dots/tree/main/cli) | The `caelestia` command, which deploys and updates these dotfiles |
+| [lib](https://github.com/xrejenx/Renz-dots/tree/main/lib) | caelestia-lib, the C++ library the cli and the shell's plugin are built on |
+| [plugins](https://github.com/xrejenx/Renz-dots/tree/main/plugins) | Add-ons outside the shell, such as the SDDM login screen |
 
 ## Installation
 
@@ -25,7 +25,7 @@ tied to one machine: monitors, your own keybinds and the shell's settings live i
 family) and Fedora 45 or newer, running Hyprland on Wayland.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/novae-dots/dotfiles/main/bootstrap.sh | bash
+curl -fsSL https://raw.githubusercontent.com/xrejenx/Renz-dots/main/bootstrap.sh | bash
 ```
 
 That clones this repo into `./novae-dotfiles` and runs `install.sh`, which:
@@ -43,7 +43,7 @@ for one with a config of its own. Pass flags through
 after `--`, e.g. `curl -fsSL .../bootstrap.sh | bash -s -- -y`, or clone and run it by hand:
 
 ```sh
-git clone https://github.com/novae-dots/dotfiles.git novae-dotfiles
+git clone https://github.com/xrejenx/Renz-dots.git novae-dotfiles
 cd novae-dotfiles
 ./install.sh
 ```
@@ -87,7 +87,7 @@ the shell is in, `./install.sh --gui` opens the window for add-ons, the login th
 |---|---|
 | `--with keybinds` | These dotfiles, through `caelestia install` (what it replaces in `~/.config` is backed up to `~/.local/state/caelestia/backups` first) |
 | `--components zen,obsidian` | Which optional parts of the dotfiles to add (`all`, or `''` for none) |
-| `--with login-screen` | sddm and the [login theme](https://github.com/novae-dots/plugins), in your colours |
+| `--with login-screen` | sddm and the [login theme](https://github.com/xrejenx/Renz-dots/tree/main/plugins), in your colours |
 | `--with wormhole` | AstraSuite's Material 3 desktop portals, built into `~/.local` |
 | `--apps atlas,firefox` | Ordinary apps to install along with the shell (`--list-apps` for the list, `''` for none) |
 | `--features ocr,fonts` | Only these optional dependency groups (`--list-features` for the list, `''` for none) |
@@ -367,5 +367,5 @@ overview and the notification popout. All the keys above can be changed on the K
 | `Ctrl + Super + Alt + R`   | Restart shell |
 | `Ctrl + Super + Shift + R` | Kill shell    |
 
-[shell-repo]: https://github.com/novae-dots/shell
-[cli-repo]: https://github.com/novae-dots/cli
+[shell-repo]: https://github.com/xrejenx/Renz-dots/tree/main/shell
+[cli-repo]: https://github.com/xrejenx/Renz-dots/tree/main/cli

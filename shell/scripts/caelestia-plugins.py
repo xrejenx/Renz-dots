@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fetches, installs and removes the shell's plugins (services/Plugins.qml runs it).
 
-Plugins live in novae-dots/plugins, one folder each under plugins/, described by a plugin.json.
+Plugins live in Renz-dots/plugins, one folder each under plugins/, described by a plugin.json.
 Installing one copies that folder, as committed, into the shell's data folder:
 
     ~/.local/share/caelestia/plugins/<id>/<revision>/     the files
@@ -18,7 +18,7 @@ as it was when it was shown. Where it came from is kept beside it in source.json
 updated from there. The repositories are kept in .sources, with nothing checked out.
 
     list            print what is installed and what is on offer
-    refresh         bring the copy of novae-dots/plugins up to date, then list
+    refresh         bring the copy of Renz-dots/plugins up to date, then list
     install <id>    install a plugin, or update it
     remove <id>     delete a plugin, keeping its settings
     probe <url>     download a repository and list the plugins in it, as "found"
@@ -52,7 +52,7 @@ LOCAL = DATA_HOME / "caelestia/plugins-local"
 SETTINGS = CONFIG / "plugins"
 MIGRATED = STORE / ".migrated"
 SOURCES = STORE / ".sources"
-REPO_URL = os.environ.get("CAELESTIA_PLUGINS_URL", "https://github.com/novae-dots/plugins.git")
+REPO_URL = os.environ.get("CAELESTIA_PLUGINS_URL", "https://github.com/xrejenx/Renz-dots.git")
 
 ID_RE = re.compile(r"[a-z][a-z0-9-]{1,31}")
 REV_RE = re.compile(r"[0-9a-f]{12}")

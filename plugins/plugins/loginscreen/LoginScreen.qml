@@ -8,7 +8,7 @@ import Caelestia.I18n
 import qs.services
 
 // Drives the Login screen plugin: novae's SDDM theme, which lives in
-// novae-dots/plugins. login-screen.sh fetches it, installs it (and sddm, if it is
+// Renz-dots/plugins. login-screen.sh fetches it, installs it (and sddm, if it is
 // missing) through pkexec and reports the state; this keeps that state and runs it. Keeping the
 // theme in the shell's colours afterwards is the shell's daemons/LoginScreenSync.qml's job.
 Singleton {

@@ -10,14 +10,14 @@
     };
 
     caelestia-cli = {
-      url = "github:novae-dots/cli";
+      url = "github:xrejenx/Renz-dots?dir=cli";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.caelestia-shell.follows = "";
       inputs.caelestia-lib.follows = "caelestia-lib";
     };
 
     caelestia-lib = {
-      url = "github:novae-dots/lib";
+      url = "github:xrejenx/Renz-dots?dir=lib";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

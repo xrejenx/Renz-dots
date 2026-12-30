@@ -2,7 +2,7 @@
 
 <div align=center>
 
-Add-ons for [novae-dots/shell](https://github.com/novae-dots/shell) that live outside the shell itself.
+Add-ons for [Renz-dots/shell](https://github.com/xrejenx/Renz-dots/tree/main/shell) that live outside the shell itself.
 
 </div>
 
@@ -37,7 +37,7 @@ An SDDM theme in the shell's colours, with Wi-Fi, battery and a power menu. The 
 step with your scheme and wallpaper (its `sddm/sync-sddm.sh`, run by the login screen sync), so it
 needs the shell installed to look right.
 
-The [dotfiles](https://github.com/novae-dots/dotfiles) installer sets it up with
+The [dotfiles](https://github.com/xrejenx/Renz-dots) installer sets it up with
 `./install.sh --with login-screen`. To install or update it by hand:
 
 ```sh

@@ -2,7 +2,7 @@
 #
 # fedora-build.sh — the dependencies Fedora's repos and COPRs do not carry,
 # built or fetched here instead. Sourced by deps-check.sh, and by the dotfiles
-# installer (install-deps.sh in novae-dots/dotfiles) from this checkout.
+# installer (install-deps.sh in Renz-dots) from this checkout.
 #
 # On Arch these come from the AUR or the repos. Fedora has nothing for them:
 #
@@ -13,7 +13,7 @@
 #                   material-icons-fonts is the older, different set
 #   gpu-screen-recorder  what `caelestia record` runs; only in personal COPRs
 #
-# caelestia-lib and the cli are built from novae-dots/lib and /cli by the
+# caelestia-lib and the cli are built from Renz-dots/lib and /cli by the
 # dotfiles' install-deps.sh, on Fedora and Arch alike.
 #
 # Each builds from a pinned version into a scratch directory and installs into

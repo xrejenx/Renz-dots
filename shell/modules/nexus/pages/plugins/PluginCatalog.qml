@@ -4,7 +4,7 @@ import Quickshell
 import Caelestia.I18n
 import qs.services
 
-// NOTE(fork): every plugin Nexus -> Plugins offers, which are the ones in novae-dots/plugins, any added
+// NOTE(fork): every plugin Nexus -> Plugins offers, which are the ones in Renz-dots/plugins, any added
 // from somebody else's repository and any in the local folder. Installing one downloads it (services/Plugins.qml), and its settings are kept when
 // it is removed. Nothing here has to know about a new one.
 Singleton {

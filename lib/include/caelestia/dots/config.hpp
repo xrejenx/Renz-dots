@@ -15,7 +15,7 @@
 namespace caelestia::dots {
 
 // NOTE(fork): novae installs its own dotfiles by default
-constexpr QStringView k_defaultSourceUrl = u"https://github.com/novae-dots/dotfiles.git";
+constexpr QStringView k_defaultSourceUrl = u"https://github.com/xrejenx/Renz-dots.git";
 
 struct SourceSpec {
     QString url = k_defaultSourceUrl.toString();

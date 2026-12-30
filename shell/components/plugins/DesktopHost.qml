@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 
 // NOTE(fork): what the desktop's plugin slots are handed (see modules/background/Background.qml).
-// Described in novae-dots/plugins' CONTRIBUTING.md
+// Described in Renz-dots/plugins' CONTRIBUTING.md
 QtObject {
     required property ShellScreen screen
     // Nobody sees the desktop under tiled windows, or under floating ones that fill the screen

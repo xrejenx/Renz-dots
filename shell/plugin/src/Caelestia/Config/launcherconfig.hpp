@@ -53,7 +53,7 @@ class LauncherConfig : public settings::ObjectNode {
     CONFIG_GLOBAL_PROPERTY(bool, enableDangerousActions, false)
     // AI search (">ai "): the service to ask, its key and model, and an endpoint
     // override for OpenAI-compatible ones. The provider ids and their defaults live
-    // in the AI plugin (novae-dots/plugins), which keeps these itself now: they are only here for
+    // in the AI plugin (Renz-dots/plugins), which keeps these itself now: they are only here for
     // scripts/caelestia-plugins.py to carry over
     CONFIG_GLOBAL_PROPERTY(bool, enableAiSearch, false)
     // Clipboard history (">clip " or shortcut): off by default until opted in

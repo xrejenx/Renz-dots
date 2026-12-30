@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # login-screen.sh — installs and removes novae's SDDM login screen, which lives in
-# novae-dots/plugins. Driven by LoginScreen.qml.
+# Renz-dots/plugins. Driven by LoginScreen.qml.
 #
 # The theme is fetched into the same checkout the dotfiles installer uses, as this account. The
 # part that needs root (sddm itself, the theme under /usr/share and its /etc files) runs through
@@ -18,7 +18,7 @@
 
 set -euo pipefail
 
-REPO_URL="${CAELESTIA_PLUGINS_URL:-https://github.com/novae-dots/plugins.git}"
+REPO_URL="${CAELESTIA_PLUGINS_URL:-https://github.com/xrejenx/Renz-dots.git}"
 DATA_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}"
 PLUGINS_DIR="$DATA_HOME/novae/plugins"
 # a checkout made before the project was renamed from cykler-caelestia is still used
@@ -102,11 +102,11 @@ status() {
 fetch() {
     have git || fail "git is needed to fetch the login screen"
     if [[ -d $PLUGINS_DIR/.git ]]; then
-        say "Updating the theme from novae-dots/plugins"
+        say "Updating the theme from Renz-dots/plugins"
         git -C "$PLUGINS_DIR" pull --ff-only --quiet ||
             say "Could not update $PLUGINS_DIR; using the copy already there"
     else
-        say "Fetching the theme from novae-dots/plugins"
+        say "Fetching the theme from Renz-dots/plugins"
         mkdir -p "$(dirname "$PLUGINS_DIR")"
         git clone --depth 1 --quiet "$REPO_URL" "$PLUGINS_DIR" || fail "Could not fetch $REPO_URL"
     fi
