@@ -1093,8 +1093,10 @@ ensure_shell() {
     else
         if ! command -v git >/dev/null; then
             if command -v pacman >/dev/null; then
-                # -Syu for the same reason as bootstrap.sh: a stale package list 404s
-                sudo pacman -Syu --needed --noconfirm git >&2
+                # -S, not -Syu: only git, from the package list the machine already has (the
+                # same reason as bootstrap.sh). A 404 means that list is older than the mirrors,
+                # and the fix is sudo pacman -Syu by hand, not an upgrade from in here
+                sudo pacman -S --needed --noconfirm git >&2
             else
                 sudo dnf install -y git >&2
             fi
@@ -1267,7 +1269,7 @@ ensure_python() {
     command -v python3 >/dev/null && return 0
     echo "==> Installing python, which this installer reads its choices with"
     if command -v pacman >/dev/null; then
-        sudo pacman -Syu --needed --noconfirm python
+        sudo pacman -S --needed --noconfirm python
     elif command -v dnf >/dev/null; then
         sudo dnf install -y python3
     fi
@@ -1370,7 +1372,8 @@ gui_session() {
     command -v Hyprland >/dev/null || pkgs+=(hyprland)
     command -v qs >/dev/null || pkgs+=(quickshell)
     echo "==> Installing what the installer window needs: ${pkgs[*]}"
-    sudo pacman -Syu --needed --noconfirm "${pkgs[@]}" || return 1
+    # -S, not -Syu: the window's own packages only, from the package list the machine has
+    sudo pacman -S --needed --noconfirm "${pkgs[@]}" || return 1
     ensure_shell
 
     local dir="${XDG_RUNTIME_DIR:-/tmp}/cykler-install-session"
@@ -1639,7 +1642,7 @@ if can_ask; then
     addon_wanted keybinds && echo "Components: ${COMPONENTS:-none}"
     echo
     if $INSTALL_DEPS; then
-        [[ $DISTRO == arch ]] && echo "This also brings the whole system up to date, which Arch needs before installing anything."
+        # nothing here upgrades the system: only what is missing is installed
         caelestia_pkg_installed_exact quickshell && echo "The stable quickshell is swapped for quickshell-git, which the shell runs on."
     fi
     echo "It can take a while, mostly the builds from source, and runs on its own."
