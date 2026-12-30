@@ -637,6 +637,8 @@ for g in tomllib.load(open(sys.argv[1], "rb"))["groups"]:
 # by its name and packages
 component_label() {
     case "$1" in
+        foot) echo "Foot" ;;
+        sung) echo "Sung" ;;
         vscodium) echo "VSCodium" ;;
         vscode) echo "Code - OSS" ;;
         zed) echo "Zed" ;;
@@ -654,6 +656,8 @@ component_label() {
 
 component_summary() {
     case "$1" in
+        foot) echo "The Foot terminal, its config, and the fish shell it opens" ;;
+        sung) echo "Sung, the native YouTube Music player: the runtime here, the latest release put under ~/.local" ;;
         vscodium | vscode) echo "The editor, its settings and an extension that follows your colours" ;;
         zed) echo "The editor and its settings" ;;
         nvim) echo "The editor and a colour scheme that follows your colours" ;;
