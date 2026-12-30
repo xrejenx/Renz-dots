@@ -5,12 +5,14 @@ import QtQuick.Layouts
 import Caelestia.Config
 import Caelestia.I18n
 import Caelestia.Models
-import Caelestia.Scheme
 import qs.components
 import qs.components.containers
 import qs.components.controls
 import qs.services
 import qs.utils
+// After the shell's own directories: of two imports exporting one name QML takes the one listed
+// last, and an older services/Colours.qml left in an installed shell exports Colours too
+import Caelestia.Scheme
 // Own singletons last: the implicit import of this directory loses to a shell module exporting the
 // same name, and an older file of that name left in an installed shell would be the one this gets
 import "."
