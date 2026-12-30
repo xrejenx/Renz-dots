@@ -101,9 +101,15 @@ CustomMouseArea {
         shownDay = null;
     }
 
-    // Keeps the event reader running only while a calendar card is around to show what it reads
-    Ref {
-        service: CalendarEvents
+    // Keeps the event reader running only while a calendar card is around to show what it reads.
+    // The card outlives the dashboard being open now (the page stays built between opens, see
+    // modules/dashboard/Wrapper.qml), so the reference is held only while the dashboard is open
+    Loader {
+        active: root.screenState.dashboard
+
+        sourceComponent: Ref {
+            service: CalendarEvents
+        }
     }
 
     Timer {

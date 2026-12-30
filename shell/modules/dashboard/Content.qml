@@ -368,7 +368,10 @@ Item {
                     // the off-screen ones and loading them again as they came into view made a
                     // swipe flash an empty page: the panes were switched off when their edge
                     // left the view, and the page being swiped to was still loading when the
-                    // fingers lifted. The whole Content is unloaded when the dashboard closes.
+                    // fingers lifted. The Content is kept built once the dashboard has been opened
+                    // (see Wrapper.qml), so no pane is built again on a later open either: what a
+                    // pane keeps doing in the background is left to its `current`, which is off
+                    // while the dashboard is closed.
                     delegate: Loader {
                         id: paneLoader
 

@@ -42,6 +42,14 @@ Item {
     Loader {
         id: content
 
+        // Kept once it has been built. Unloading it when the sidebar closed meant every open
+        // built the page again from scratch, on the GUI thread, which stalled the start of the
+        // open animation
+        property bool built: false
+        // Set a turn later: doing it from the load itself re-evaluated the active binding while
+        // the Loader was still loading, which Qt reported as a binding loop
+        onLoaded: Qt.callLater(() => built = true)
+
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         anchors.left: parent.left
@@ -49,7 +57,7 @@ Item {
         anchors.margins: CUtils.clamp(anchors.leftMargin - Config.border.thickness, 0, anchors.leftMargin)
         anchors.bottomMargin: 0
 
-        active: root.shouldBeActive || root.visible
+        active: built || root.shouldBeActive || root.visible
 
         sourceComponent: Content {
             // The content itself keeps its normal (unmirrored) layout

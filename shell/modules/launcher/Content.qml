@@ -205,6 +205,14 @@ Item {
 
             function onLauncherChanged(): void {
                 if (root.screenState.launcher) {
+                    // The page stays built between opens (see Wrapper.qml), so what used to be
+                    // done once in Component.onCompleted is done on every open here instead:
+                    // the window an item will be pasted into is the one focused right now,
+                    // before this one takes the keyboard, and the search field needs the
+                    // keyboard back whatever had it last
+                    if (root.screenState.launcherClipboardMode)
+                        Clipboard.captureTargetWindow();
+                    forceActiveFocus();
                     search.text = "";
                     search.takeSearchRequest();
                 } else {
