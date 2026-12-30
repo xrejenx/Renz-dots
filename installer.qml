@@ -230,12 +230,14 @@ ShellRoot {
     }
 
     function isOn(c): bool {
-        if (root.settled(c))
+        // the four required pieces have no switch and no "on" of their own: they are always on
+        if (root.settled(c) || c.required === true)
             return true;
         const pick = root.picks[c.step + "/" + c.id];
         if (pick !== undefined)
             return pick;
-        return c.on || c.auto && root.dotsOn;
+        // a bool every time: undefined here is refused by every bool it is bound to
+        return !!(c.on || c.auto && root.dotsOn);
     }
 
     // a switch turns over; an option of a section comes on and the others in it go off
