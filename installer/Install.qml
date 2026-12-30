@@ -52,6 +52,9 @@ Singleton {
     readonly property bool askingPassword: root.phase === "auth" && !root.authok && !root.finished
     // the card is up: for the password, for the install, or for how it ended
     readonly property bool cardUp: root.phase !== "" && (root.finished || root.started || !root.authok)
+    // it ended well. The card's "installed" sections are shown on this: they must never be
+    // left without it, since a binding that gets undefined is refused and leaves them visible
+    readonly property bool ok: root.finished && root.code === 0 && !root.cancelled
 
     // a model rather than an array: appending to it adds one row, where a new array makes the
     // list rebuild itself on every line of a build that prints thousands
@@ -75,11 +78,15 @@ Singleton {
         root.autostarts = false;
         root.authok = false;
         root.started = false;
+        root.alive = false;
         root.code = -1;
         root.reason = "";
         root.progress = 0;
         root.phase = "auth";
         root.phaseText = "Asking for your password";
+        // The command goes with the start every time: a Process with no command never
+        // exits, so nothing after it (the event feed, the runner) would ever be started
+        wipe.command = ["sh", "-c", "rm -rf \"$1\" && mkdir -p \"$1\" && : > \"$1/events.jsonl\"", "sh", root.dir];
         wipe.argsAfter = args;
         wipe.running = true;
     }
@@ -151,8 +158,13 @@ Singleton {
         property var argsAfter: []
 
         onExited: (code) => {
-            if (code !== 0)
+            if (code !== 0) {
+                // said rather than waited out: nothing else would start, and the card would sit
+                // on "Asking for your password" with nothing to type into
+                root.reason = "The folder " + root.dir + " could not be reset (exit " + code + "). Remove it by hand and open the installer again.";
+                root.finished = true;
                 return;
+            }
             root.follow();
             root.alive = true;
             // -- first: the flags past it are install.sh's, not the runner's
