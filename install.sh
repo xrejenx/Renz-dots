@@ -543,7 +543,9 @@ app_picks_apply() {
 # pick is the answer there too
 app_components_for_wanted() {
     local name e
-    for name in ${WANTED_APPS[@]+"${WANTED_APPS[@]}"}; do
+    # the apps the install wants, and the picks' answers with them: an app there
+    # already lands no wanted line, but its settings are as much part of the answer
+    for name in ${WANTED_APPS[@]+"${WANTED_APPS[@]}"} ${APP_PICKS[@]+"${APP_PICKS[@]}"}; do
         for e in ${OPTIONAL_COMPONENTS[@]+"${OPTIONAL_COMPONENTS[@]}"}; do
             [[ ${e%%|*} == "$name" ]] || continue
             in_list "$name" "$COMPONENTS" || COMPONENTS="${COMPONENTS:+$COMPONENTS,}$name"
@@ -670,8 +672,12 @@ component_summary() {
 components_now() {
     python3 - "$SRC/manifest.toml" "${XDG_CONFIG_HOME:-$HOME/.config}/caelestia/dots.json" 2>/dev/null <<'PY3' || true
 import json, sys, tomllib
+# the cli_editor group is the cli's own one-pick question, like the AUR helper: it is
+# never an extra, or the saved pick would ride back in as one and sit beside the
+# default as a second pick of a group that allows one
 with open(sys.argv[1], "rb") as f:
-    groups = {g["name"]: g for g in tomllib.load(f)["groups"] if g["name"] != "aur_helper"}
+    groups = {g["name"]: g for g in tomllib.load(f)["groups"]
+              if g["name"] not in ("aur_helper", "cli_editor")}
 with open(sys.argv[2]) as f:
     have = json.load(f).get("groups", {})
 print(",".join(m["name"] for n, g in groups.items() for m in g.get("members", [])
