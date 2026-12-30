@@ -1,0 +1,159 @@
+name: Lint
+
+# qmllint over the QML files, shellcheck over the shell scripts, clang-format over changed C++,
+# the translation check and the shell's catalogs, and manifest.toml with the plugins' plugin.json
+# files. Everything but the QML files runs on the runner as it is; qmllint comes from Qt, so that
+# job runs in an Arch Linux container (qt6-declarative is the package that has it).
+#
+# The checks that depend on a tool's opinion of a file (shellcheck, clang-format, and the
+# warnings qmllint has) only look at the files a change touched, compared with how they were
+# before, so what the tools already said about the rest of the tree does not fail a change.
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "**/*.md"
+      - "LICENSE"
+  pull_request:
+    paths-ignore:
+      - "**/*.md"
+      - "LICENSE"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  qml:
+    name: qmllint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: archlinux:latest
+
+    steps:
+      - name: Install Qt
+        run: |
+          # The image's keyring can be older than the packages it asks for: a new keyring first
+          pacman -Sy --noconfirm archlinux-keyring
+          pacman -S --needed --noconfirm --sysupgrade git qt6-declarative
+
+      - name: Checkout source
+        uses: actions/checkout@v7
+        with:
+          # The whole history, so the base commit is there to compare changed files with
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Find the base commit
+        id: base
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: echo "base=$(.github/scripts/base-commit.sh)" >> "$GITHUB_OUTPUT"
+
+      - name: Lint the QML files
+        run: |
+          # Arch keeps Qt's tools under /usr/lib/qt6/bin, which is not on the path
+          QMLLINT="$(command -v qmllint || echo /usr/lib/qt6/bin/qmllint)"
+          export QMLLINT
+          "$QMLLINT" --version
+          .github/scripts/qmllint.sh "${{ steps.base.outputs.base }}"
+
+  shell:
+    name: shellcheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Find the base commit
+        id: base
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: echo "base=$(.github/scripts/base-commit.sh)" >> "$GITHUB_OUTPUT"
+
+      # shellcheck is on the runner already
+      - name: Check the shell scripts
+        run: .github/scripts/shellcheck-changed.sh "${{ steps.base.outputs.base }}"
+
+  format:
+    name: clang-format
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Find the base commit
+        id: base
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: echo "base=$(.github/scripts/base-commit.sh)" >> "$GITHUB_OUTPUT"
+
+      # The version is pinned: clang-format changes its mind between releases, and this is the
+      # one that leaves lib/ and cli/ as they are
+      - name: Install clang-format
+        run: |
+          python3 -m venv /tmp/clang-format
+          /tmp/clang-format/bin/pip install clang-format==23.1.8
+          echo "/tmp/clang-format/bin" >> "$GITHUB_PATH"
+
+      - name: Check the formatting of changed C++ files
+        run: .github/scripts/clang-format-changed.sh "${{ steps.base.outputs.base }}"
+
+  translations:
+    name: translations
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # python3 and gettext are on the runner already
+      - name: Check the sources for translation problems
+        run: python3 shell/scripts/trs-check.py
+
+      - name: Compile every catalog
+        run: |
+          status=0
+          for f in shell/plugin/src/Caelestia/I18n/trs/*.po; do
+              echo "== $f"
+              msgfmt --check-format -o /dev/null "$f" || status=1
+          done
+          exit "$status"
+
+  manifest:
+    name: manifest and plugins
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check manifest.toml and every plugin.json
+        run: python3 .github/scripts/manifest.py
+
+      # what the plugin.json files say, and the files they name
+      - name: Check the plugins
+        working-directory: plugins
+        run: python3 check.py
