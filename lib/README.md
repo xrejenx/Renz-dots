@@ -27,11 +27,22 @@ A shared C++ library for [Caelestia](https://github.com/caelestia-dots).
 
 ## Installation
 
+The library is `lib/` of a [Renz-dots](https://github.com/xrejenx/Renz-dots) checkout, and the
+installer at the root of that repository (`./install-deps.sh`) builds and installs it from there,
+before the CLI and the shell that are built against it. By hand, from `lib/` of a clone:
+
 ```sh
+cd lib
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
 sudo cmake --install build
+sudo ldconfig
 ```
+
+The version comes from `git describe --tags`, which a clone without tags cannot answer; pass
+`-DVERSION=0.0.0` in that case, as the installer does. The CLI in `cli/` and the shell's plugin in
+`shell/plugin/` find the installed library through `find_package(caelestia)`, so install this one
+before building either.
 
 The `ipc` module also installs a `Caelestia.Ipc` QML module exposing the
 server side. The QML module is on by default and can be disabled with
@@ -46,6 +57,7 @@ server side. The QML module is on by default and can be disabled with
 ## Testing
 
 ```sh
+cd lib
 cmake -B build -G Ninja -DBUILD_TESTING=ON
 cmake --build build
 ctest --test-dir build -j4

@@ -21,4 +21,4 @@ jobs:
       cancel-in-progress: true
     with:
       prefixes: >-
-        [["bug","BUG"],["enhancement","FEATURE"]]
+        [["crash","CRASH"],["bug","BUG"],["enhancement","FEATURE"]]

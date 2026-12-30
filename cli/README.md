@@ -4,7 +4,7 @@ The CLI for Novae, a fork of Caelestia.
 
 <details><summary id="dependencies">External dependencies</summary>
 
-- [`caelestia-lib`](https://github.com/caelestia-dots/lib) - core functionality
+- [`caelestia-lib`](https://github.com/xrejenx/Renz-dots/tree/main/lib) - core functionality, built from `lib/` of the same repository
 - [`qt6-base`](https://www.qt.io), `qt6-wayland`, `qt6-imageformats` - Qt runtime
 - [`dart-sass`](https://github.com/sass/dart-sass) - Discord theming
 - [`wl-clipboard`](https://github.com/bugaevc/wl-clipboard) - copying to clipboard
@@ -20,21 +20,23 @@ The CLI for Novae, a fork of Caelestia.
 
 ## Installation
 
+The CLI is `cli/` of a [Renz-dots](https://github.com/xrejenx/Renz-dots) checkout. The installer at
+the root of that repository builds and installs it from there, after the library it is built
+against (`./install-deps.sh` does both). The commands below are for doing the same by hand.
+
 ### Arch linux
 
-The CLI is available from the AUR as `caelestia-cli`. You can install it with an AUR helper
-like [`paru`](https://github.com/Morganamilo/paru) or manually downloading the PKGBUILD and running `makepkg -si`.
-
-A package following the latest commit also exists as `caelestia-cli-git`. This is bleeding edge
-and likely to be unstable/have bugs. Regular users are recommended to use the stable package
-(`caelestia-cli`).
+The AUR packages `caelestia-cli` and `caelestia-cli-git` are upstream's builds of the CLI, not this
+fork's, and they install the same files as the one built here, so the installer asks to remove them
+first. Regular users should let the installer build the CLI; the instructions below are for a build
+by hand.
 
 ### Nix
 
 You can run the CLI directly via `nix run`:
 
 ```sh
-nix run github:caelestia-dots/cli
+nix run github:xrejenx/Renz-dots?dir=cli
 ```
 
 Or add it to your system configuration:
@@ -45,7 +47,7 @@ Or add it to your system configuration:
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
 
     caelestia-cli = {
-      url = "github:caelestia-dots/cli";
+      url = "github:xrejenx/Renz-dots?dir=cli";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
@@ -68,25 +70,30 @@ installs and configures the shell and the CLI.
 
 ### Manual installation
 
-Install all [dependencies](#dependencies), then install
+Build and install [caelestia-lib](https://github.com/xrejenx/Renz-dots/tree/main/lib) from `lib/`
+of this repository first, as [its README](../lib/README.md) describes. Then install the
+[dependencies](#dependencies) above (ftxui 7 or newer comes from the AUR as `ftxui`), then install
 [`cmake`](https://cmake.org) and [`ninja`](https://ninja-build.org).
 
 e.g. via an AUR helper (paru)
 
 ```sh
-paru -S caelestia-lib qt6-base qt6-wayland qt6-imageformats dart-sass wl-clipboard gpu-screen-recorder xdg-utils cliphist fuzzel ffmpeg ftxui git cmake ninja
+paru -S qt6-base qt6-wayland qt6-imageformats dart-sass wl-clipboard gpu-screen-recorder xdg-utils cliphist fuzzel ffmpeg ftxui git cmake ninja
 ```
 
-Now, clone the repo, `cd` into it, configure and build it with CMake, then
+Now, clone the repo, `cd` into `cli/`, configure and build it with CMake, then
 install it. This also installs the `fish` completions.
 
 ```sh
-git clone https://github.com/caelestia-dots/cli.git
-cd cli
+git clone https://github.com/xrejenx/Renz-dots.git
+cd Renz-dots/cli
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
 sudo cmake --install build
 ```
+
+A clone without tags has no version for `git describe --tags` to find; pass `-DVERSION=0.0.0` then,
+as the installer does.
 
 ## Usage
 
@@ -142,7 +149,9 @@ Output files are written to `~/.local/state/caelestia/theme/`. You can symlink t
 
 ## Configuring
 
-All configuration options are in `~/.config/caelestia/cli.json`.
+All configuration options are in `~/.config/caelestia/config.json`. Before the C++ CLI this was
+`~/.config/caelestia/cli.json`; the first `caelestia install` or `caelestia update` copies its
+settings into `config.json`, leaving any key `config.json` already has as it is.
 
 <details><summary>Example configuration</summary>
 

@@ -37,14 +37,17 @@ An SDDM theme in the shell's colours, with Wi-Fi, battery and a power menu. The 
 step with your scheme and wallpaper (its `sddm/sync-sddm.sh`, run by the login screen sync), so it
 needs the shell installed to look right.
 
-The [dotfiles](https://github.com/xrejenx/Renz-dots) installer sets it up with
-`./install.sh --with login-screen`. To install or update it by hand:
+The [dotfiles](https://github.com/xrejenx/Renz-dots) installer at the root of the repository sets it
+up with `./install.sh --with login-screen`, which also offers the choice between Wayland and X11 and
+the screen the login screen is shown on. To install or update it by hand, from `plugins/`:
 
 ```sh
 sudo ./sddm/install-theme.sh --current
 ```
 
 Pass `--fingerprint` to allow fingerprint logins, or `--no-network` to leave out the Wi-Fi chip.
+`--wayland` runs the login screen on Wayland and `--x11` on X11, and `--output NAME` keeps it to one
+screen; [sddm/README.md](sddm/README.md) has what that writes and how to change it later.
 `./sddm/preview.sh` opens the theme in a window without SDDM.
 
 ## Licence

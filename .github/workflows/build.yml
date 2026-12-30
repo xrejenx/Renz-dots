@@ -1,0 +1,104 @@
+name: Build
+
+# Builds the three C++ parts in the order they depend on each other, caelestia-lib, the cli and
+# the shell's plugin, and runs the lib's and the cli's test suites. It runs in an Arch Linux
+# container, so the packages are the ones install-deps.sh names, and the two that Arch does not
+# package (libcava and ftxui) come from the AUR the way the installer gets them.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "lib/**"
+      - "cli/**"
+      - "shell/plugin/**"
+      - "shell/CMakeLists.txt"
+      - "shell/scripts/trs.fish"
+      - ".github/workflows/build.yml"
+  pull_request:
+    paths:
+      - "lib/**"
+      - "cli/**"
+      - "shell/plugin/**"
+      - "shell/CMakeLists.txt"
+      - "shell/scripts/trs.fish"
+      - ".github/workflows/build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: lib, cli and the shell plugin
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    container:
+      image: archlinux:latest
+    env:
+      # the tests build images and never have a display
+      QT_QPA_PLATFORM: offscreen
+
+    steps:
+      - name: Install the build dependencies
+        run: |
+          # The image's keyring can be older than the packages it asks for: a new keyring first
+          pacman -Sy --noconfirm archlinux-keyring
+          # Build tools, then what the lib, the cli and the plugin link or run at build time
+          # (the names are install-deps.sh's). base-devel is what makepkg builds AUR packages with.
+          pacman -S --needed --noconfirm --sysupgrade \
+            git sudo cmake ninja pkgconf base-devel fish gettext \
+            qt6-base qt6-declarative qt6-wayland qt6-shadertools qt6-multimedia qt6-imageformats \
+            libqalculate libpipewire aubio taglib lm_sensors tomlplusplus \
+            wayland wayland-protocols ffmpeg
+
+      - name: Install libcava and ftxui from the AUR
+        run: |
+          # makepkg refuses to run as root, so a user builds them, with sudo for the install
+          # (-H: as that user, in their home directory, where makepkg and yay keep their files)
+          useradd -m builder
+          echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
+          sudo -H -u builder git clone --depth 1 https://aur.archlinux.org/yay-bin.git /tmp/yay-bin
+          (cd /tmp/yay-bin && sudo -H -u builder makepkg -si --noconfirm)
+          # the flags are the ones install-deps.sh gives its AUR helper: no review, clean builds
+          sudo -H -u builder yay -S --noconfirm --answerclean All --answerdiff None libcava ftxui
+
+      - name: Checkout source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Build and test caelestia-lib
+        working-directory: lib
+        run: |
+          args=(-B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON)
+          # the version comes from git describe, which a clone without tags cannot answer
+          git describe --tags --abbrev=0 >/dev/null 2>&1 || args+=(-DVERSION=0.0.0)
+          cmake "${args[@]}"
+          cmake --build build
+          ctest --test-dir build --output-on-failure -j "$(nproc)"
+
+      - name: Install caelestia-lib
+        working-directory: lib
+        # the cli and the shell's plugin find it with find_package(caelestia)
+        run: |
+          cmake --install build
+          ldconfig
+
+      - name: Build and test the cli
+        working-directory: cli
+        run: |
+          args=(-B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON)
+          git describe --tags --abbrev=0 >/dev/null 2>&1 || args+=(-DVERSION=0.0.0)
+          cmake "${args[@]}"
+          cmake --build build
+          ctest --test-dir build --output-on-failure -j "$(nproc)"
+
+      - name: Build the shell plugin
+        working-directory: shell
+        run: |
+          args=(-B build -G Ninja -DCMAKE_BUILD_TYPE=Release)
+          git describe --tags --abbrev=0 >/dev/null 2>&1 || args+=(-DVERSION=0.0.0)
+          cmake "${args[@]}"
+          cmake --build build

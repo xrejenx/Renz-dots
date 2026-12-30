@@ -9,7 +9,6 @@ https://github.com/user-attachments/assets/83bc3015-1b8b-4b44-988c-f8a59c1dafeb
 **[▶ Watch the full showcase](https://cykler.dev/projects/caelestia)**
 
 ![GitHub last commit](https://img.shields.io/github/last-commit/xrejenx/Renz-dots?style=flat-square&labelColor=101418&color=9ccbfb)
-![GitHub release](https://img.shields.io/github/v/release/Renz-dots/shell?style=flat-square&labelColor=101418&color=9ccbfb)
 ![GitHub issues](https://img.shields.io/github/issues/xrejenx/Renz-dots?style=flat-square&labelColor=101418&color=9ccbfb)
 ![GitHub repo size](https://img.shields.io/github/repo-size/xrejenx/Renz-dots?style=flat-square&labelColor=101418&color=9ccbfb)
 ![GitHub license](https://img.shields.io/github/license/xrejenx/Renz-dots?style=flat-square&labelColor=101418&color=9ccbfb)
@@ -188,32 +187,60 @@ Plugins are installed and removed in *Nexus → Plugins*, where each one also ha
 <details>
 <summary><h2>Installation</h2></summary>
 
-> **Note:** This repo is the shell on its own. To install it together with the CLI, the Hyprland
-> config and the app themes, use [Renz-dots](https://github.com/xrejenx/Renz-dots):
+> **Note:** This folder is the shell on its own. The installer at the root of
+> [Renz-dots](https://github.com/xrejenx/Renz-dots) builds it together with the library and the CLI
+> it is built on, and puts the Hyprland config and the app themes in place around it:
 >
 > ```sh
 > curl -fsSL https://raw.githubusercontent.com/xrejenx/Renz-dots/main/bootstrap.sh | bash
 > ```
+>
+> From a clone of the repository, that installer is `./install.sh` at its root.
 
 **Supported systems:** Arch Linux and its derivatives (CachyOS, EndeavourOS and the rest of the Arch
 family) and Fedora 45 or newer, running Hyprland on Wayland, and the flake kept below for Nix is untested.
 
 ### Building the shell alone
 
-The dotfiles installer's `install-deps.sh` installs everything the build needs, including
-[caelestia-lib](https://github.com/xrejenx/Renz-dots/tree/main/lib), the C++ library the shell and the CLI are
-built on. Build and install that first if you are setting things up by hand. With those in place:
+The shell is built against [caelestia-lib](https://github.com/xrejenx/Renz-dots/tree/main/lib), the C++
+library in `lib/` of this repository, which the CLI in `cli/` shares. The installer's
+`install-deps.sh` installs everything the build needs and builds the lib and the CLI first; by hand,
+build and install the lib, then the CLI, and only then the shell, each from its folder of one
+checkout of Renz-dots ([lib/README.md](../lib/README.md) and [cli/README.md](../cli/README.md) list
+what each needs, ftxui 7 for the CLI among it):
 
 ```sh
-git clone https://github.com/xrejenx/Renz-dots.git novae
-cd novae
+git clone https://github.com/xrejenx/Renz-dots.git
+cd Renz-dots
+
+# 1. the library, which the next two build against
+cd lib
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+cmake --build build
+sudo cmake --install build
+sudo ldconfig
+
+# 2. the CLI, which provides the `caelestia` command the shell is started with
+cd ../cli
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+cmake --build build
+sudo cmake --install build
+
+# 3. the shell
+cd ../shell
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/
 cmake --build build
 sudo cmake --install build
 ```
 
-Then start it with `caelestia shell start -d`. After that, `./scripts/rebuild.sh` rebuilds this checkout
-and installs it over the running shell.
+The version of each comes from `git describe --tags`, which a clone without tags cannot answer;
+`-DVERSION=0.0.0` stands in for it there, as the installer does. The shell installs into its own
+prefix, `/`: Quickshell only finds the shell under `/etc/xdg`, and Qt only finds the plugin under
+`/usr/lib/qt6/qml`, so a build with the default prefix installs a copy of the shell that nothing
+loads.
+
+Then start it with `caelestia shell start -d`. After that, `./scripts/rebuild.sh` (reached as
+`caelestia rebuild`) rebuilds this checkout and installs it over the running shell.
 
 > **Important:** If you previously installed `caelestia-shell` or `caelestia-shell-git` from the AUR,
 > remove it first - this fork installs the same files and they conflict.
@@ -256,7 +283,9 @@ nix run github:xrejenx/Renz-dots?dir=shell#with-cli
 
 Updates are done from inside the session: *Settings → Updates* checks the repo, shows what is
 incoming, and can pull, rebuild, install and restart the shell for you, along with the lib and the
-CLI when their checkouts are next to the shell's or where the installer keeps them. Uncommitted changes are
+CLI. In a clone of Renz-dots those are `lib/` and `cli/` of the same checkout, so one pull brings in
+all three; checkouts of their own next to the shell's, or where the installer kept them before the
+repositories were merged, are found as well. Uncommitted changes are
 stashed while it builds and put back afterwards (or left in the stash if they would clash with the
 update), and you can pick which branch to track there. The same page also updates your system
 packages and manages restore points.

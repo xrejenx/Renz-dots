@@ -1,5 +1,5 @@
 name: Issue
-description: Report an issue with the dots
+description: Report an issue with Renz-dots
 labels: ["bug"]
 type: "Bug"
 title: "[BUG] "
@@ -9,10 +9,7 @@ body:
       value: |
         **Welcome to submitting a new issue!**
         - It takes only a few steps, so please be patient and read through everything :)
-        - **Tip**: If your issue is not a feature request and is not an issue with the dots (e.g. "how do I use X feature"), please use [Discussions](https://github.com/caelestia-dots/shell/discussions) instead.
-
-        > [!IMPORTANT]
-        > If your issue pertains to the shell itself (bar, dashboard, launcher, etc) rather than the dotfiles, please create an issue for the [shell repo](https://github.com/caelestia-dots/shell/issues) instead.
+        - **Tip**: Say which part of Renz-dots the issue is with: the shell (bar, dashboard, launcher, lock screen and the rest), the `caelestia` command, the installer, a plugin, or the dotfiles. For a crash of the shell, the [crash report](https://github.com/xrejenx/Renz-dots/issues/new?template=crash.yml) asks for what helps most.
   - type: checkboxes
     attributes:
       label: "1. Before you submit"
@@ -20,7 +17,7 @@ body:
       options:
         - label: I have read the above instructions and am sure that this is supposed to be posted here.
           required: true
-        - label: I've successfully updated to the latest versions following the [updating guide](https://github.com/caelestia-dots/caelestia?tab=readme-ov-file#updating).
+        - label: I've successfully updated to the latest versions following the [updating guide](https://github.com/xrejenx/Renz-dots?tab=readme-ov-file#updating).
           required: false # Not required since user may have failed to do so
         - label: I've successfully updated the system packages to the latest.
           required: false # Not required since user may have failed to do so
@@ -52,8 +49,9 @@ body:
            - For example, `LANG=C LC_ALL=C date` displays the current date and time in English.
         2. If it throws errors, **PLEASE**, attach logs and describe in detail if possible.
            - Installation failed? Run installation again for logs.
+           - Something happened to the shell (bar, dashboard, etc)? Run `caelestia shell log` WITHOUT exiting the shell for logs.
            - You may use more code blocks when needed.
-        3. In case you are confused, `<details>` and `<summary>` are HTML tags for folding the (typically very long) logs inside. Please do not touch them (unless you know what you are doing).
+        3. In case you are confused, `<details>` and `<summary>` are HTML tags for folding the (typically very long) logs inside. Please do not touch them (unless you know what you're doing).
         4. If the logs are suuuuuuper long, consider using an online pastebin service instead (e.g., https://pastes.dev/).
       value: |
         <details><summary>Logs</summary>

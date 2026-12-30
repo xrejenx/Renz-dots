@@ -1,23 +1,36 @@
-<h1 align=center>novae dotfiles</h1>
+<h1 align=center>Renz-dots</h1>
 
 <div align=center>
 
-Everything around [the shell](https://github.com/xrejenx/Renz-dots/tree/main/shell) in one install: the
-Hyprland config with a key for every shell feature, the terminal and editor configs, and themes for
-your other apps that follow the shell's colours.
+A Hyprland desktop in one repository: the shell (a Quickshell desktop with a C++ plugin), the
+`caelestia` command, the library they share, the add-ons, the Hyprland config with a key for every
+shell feature, and the configs and themes for your other apps that follow the shell's colours.
 
 </div>
 
-Based on [caelestia-dots/caelestia](https://github.com/caelestia-dots/caelestia). Nothing in here is
-tied to one machine: monitors, your own keybinds and the shell's settings live in
-`~/.config/caelestia/`, which installs and updates never touch.
+Renz-dots gathers what used to be five repositories: the dotfiles (novae-dotfiles) at the root, and
+[the shell](https://github.com/xrejenx/Renz-dots/tree/main/shell),
+[caelestia-lib](https://github.com/xrejenx/Renz-dots/tree/main/lib),
+[the cli](https://github.com/xrejenx/Renz-dots/tree/main/cli) and
+[the plugins](https://github.com/xrejenx/Renz-dots/tree/main/plugins) in a folder each. It descends
+from [novae-dots](https://github.com/novae-dots), a fork of
+[caelestia-dots/caelestia](https://github.com/caelestia-dots/caelestia). Nothing in here is tied to
+one machine: monitors, your own keybinds and the shell's settings live in `~/.config/caelestia/`,
+which installs and updates never touch.
 
-| Repo | What it is |
+> **Note:** The project is called Renz, but the names inside it are deliberately unchanged: the
+> command is `caelestia`, the shell's QML modules are `Caelestia.*`, the config, state and data
+> directories are `~/.config/caelestia`, `~/.local/state/caelestia` and `~/.local/share/novae`, and
+> the checkout that an install from before the monorepo keeps is `~/novae`. Configs, scripts and
+> plugins written against them rely on these names, so please do not rename them.
+
+| Folder | What it is |
 |---|---|
-| [shell](https://github.com/xrejenx/Renz-dots/tree/main/shell) | The shell itself, built from source by the installer here |
-| [cli](https://github.com/xrejenx/Renz-dots/tree/main/cli) | The `caelestia` command, which deploys and updates these dotfiles |
-| [lib](https://github.com/xrejenx/Renz-dots/tree/main/lib) | caelestia-lib, the C++ library the cli and the shell's plugin are built on |
-| [plugins](https://github.com/xrejenx/Renz-dots/tree/main/plugins) | Add-ons outside the shell, such as the SDDM login screen |
+| The root | The dotfiles: `install.sh` and the installer window (`installer.qml`, `installer/`), `bootstrap.sh`, `install-deps.sh`, [`manifest.toml`](manifest.toml), `hypr/`, and one folder per themed app |
+| [`shell/`](shell/README.md) | The shell itself: QML, plus the C++ plugin in `shell/plugin/` that the library is built into |
+| [`lib/`](lib/README.md) | caelestia-lib, the C++ library the cli and the shell's plugin are built on |
+| [`cli/`](cli/README.md) | The `caelestia` command, which deploys, updates and configures these dotfiles and starts and stops the shell (C++ with ftxui) |
+| [`plugins/`](plugins/README.md) | Add-ons outside the shell: `plugins/plugins/<name>/` is each plugin, `plugins/sddm/` the login screen's theme and its installer |
 
 ## Installation
 
@@ -28,23 +41,21 @@ family) and Fedora 45 or newer, running Hyprland on Wayland.
 curl -fsSL https://raw.githubusercontent.com/xrejenx/Renz-dots/main/bootstrap.sh | bash
 ```
 
-That clones this repo into `./novae-dotfiles` and runs `install.sh`, which:
+That clones this repository into `./Renz-dots` and runs `install.sh` from it, which:
 
-1. clones the shell into `~/novae` (or `--shell-dir`), or brings a clean checkout there up to date,
-2. asks what you want, all at once, before it changes anything,
-3. installs the dependencies, builds caelestia-lib and the cli from their repos, then builds and installs
-   the shell from that checkout,
-4. installs the apps you picked. [Atlas](https://github.com/AstraSuite/Atlas), the file manager these
-   dotfiles recommend, is one of them unless you switch it off,
+1. asks what you want, all at once, before it changes anything,
+2. installs the dependencies with `install-deps.sh`, which also builds caelestia-lib and the cli
+   from `lib/` and `cli/` of this checkout,
+3. builds and installs the shell from `shell/`,
+4. installs the apps you picked, and
 5. installs the add-ons you picked, such as these dotfiles, through `caelestia install`.
 
-The dotfiles start switched on for an account that still has Hyprland's stock config, or none, and off
-for one with a config of its own. Pass flags through
-after `--`, e.g. `curl -fsSL .../bootstrap.sh | bash -s -- -y`, or clone and run it by hand:
+Pass flags through after `--`, e.g. `curl -fsSL .../bootstrap.sh | bash -s -- -y`, or clone and run it
+by hand:
 
 ```sh
-git clone https://github.com/xrejenx/Renz-dots.git novae-dotfiles
-cd novae-dotfiles
+git clone https://github.com/xrejenx/Renz-dots.git
+cd Renz-dots
 ./install.sh
 ```
 
@@ -53,7 +64,7 @@ cd novae-dotfiles
 > `caelestia-cli`, `caelestia-cli-git`, `caelestia-lib` and `caelestia-lib-git`, which the lib and cli
 > built here replace.
 
-### Installer options
+### The installer
 
 The installer has a window and a terminal version. Both read their questions from the same list and
 start from the same answers, so the same choices install the same things:
@@ -64,47 +75,86 @@ start from the same answers, so the same choices install the same things:
 | `./install.sh --gui` | Always the window |
 | `./install.sh --terminal` | Always this terminal |
 
-| Step | What it asks | Starts on |
-|---|---|---|
-| Your system | The dotfiles, the SDDM login screen, the Wormhole portals | The dotfiles, on an account with no Hyprland config of its own |
-| Features | The optional dependencies, a feature at a time | All of them |
-| Apps | Atlas, a terminal, a browser, an editor and a few more | Atlas, and whatever a keybind needs that nothing installed can do |
-| Dotfiles extras | The optional parts of the dotfiles, when those are picked | The ones you already have |
+The window asks for your password when it opens, and then takes you through four pages. The
+terminal asks the same choices one page at a time.
 
-After those come the yes or no questions, only where they apply: removing a conflicting package, moving
-your own Hyprland config aside, turning off another password prompt or notification daemon that would
-hide the shell's, and the anonymous install count. A flag from the table below answers its question
-ahead of time.
+| Page | What it asks | Starts on |
+|---|---|---|
+| 1. Your system | The SDDM login screen, the dotfiles, and what draws the file chooser | The dotfiles, on an account with no Hyprland config of its own |
+| 2. Features | The optional dependencies, a feature at a time | All of them |
+| 3. Apps | A file manager, a terminal, and a few everyday apps | Atlas, Foot, and whatever a keybind needs that nothing installed can do |
+| 4. Dotfiles extras | The optional parts of the dotfiles, when those are picked | The ones you already have |
+
+**Your system.** The dependencies, the packages outside the repos (quickshell and the icon font),
+the plugin and the shell are always installed and have no switch. Around them:
+
+- **SDDM login screen.** Installs sddm and the [login theme](plugins/sddm/README.md) in your colours.
+  Its **(Wayland)** switch, on by default, installs `labwc` and `wlr-randr` and runs the login
+  screen on Wayland; switch it off for X11. **Show the login screen on** picks the display: one of
+  the connected ones, or *Automatic*, whichever sddm chooses itself.
+- **Dotfiles and keybinds.** These dotfiles, through `caelestia install`: the Hyprland config with a
+  key for every shell feature, a terminal and the app themes. What it replaces in `~/.config` is
+  backed up to `~/.local/state/caelestia/backups` first.
+- **File chooser and portals.** *GTK (stable)*, the default, uses the file chooser GTK draws. *Wormhole*
+  builds AstraSuite's Material 3 portal dialogs from source into `~/.local` and selects them.
+
+**Features.** The dependencies the shell can do without, each with its own switch, including screen
+OCR, the QR and barcode scanner, the colour picker, brightness control, night light, sensors, the
+network widget, weather, calendar events, camera alerts, extra fonts, the build watcher and the
+system updater. `./install-deps.sh --list-features` lists the ones your system offers with their
+packages.
+
+**Apps.** A *File manager* (Atlas, which comes from the AUR on Arch and is built from its release on
+Fedora, or Nautilus) and a *Terminal* (Foot, Kitty or Alacritty): one of each at most, and the one
+picked goes on `Super + E` and `Super + T`. The rest are switches: VSCodium, the volume control
+(pwvucontrol, or pavucontrol on Fedora), mpv, Loupe and GNOME Text Editor.
+
+**Dotfiles extras.** Switches for VSCodium, Spotify (themed with Spicetify), Discord (Equibop),
+Todoist, uwsm (Hyprland as a systemd session) and Sung (a native YouTube Music player, installed
+under `~/.local`), and a *CLI editor* choice: Neovim, vim, micro or nano, exactly one of which is
+installed.
+
+After the pages come the yes or no questions, only where they apply: removing a conflicting package,
+moving your own Hyprland config aside, turning off another password prompt or notification daemon
+that would hide the shell's, and the anonymous install count. A flag from the table below answers its
+question ahead of time.
 
 The window is drawn by `quickshell`. On a fresh Arch install with no desktop yet, run from the text
 console, the installer offers to put in Hyprland and quickshell and start a bare session with only the
 window in it (`--gui` does this without asking); the session ends when the window closes. On Fedora,
-the installer first puts in `quickshell-git` from the `errornointernet/quickshell` COPR and the Material
-Symbols icon font, then opens the window. Over ssh, or with no Wayland session, a first install runs in the terminal and says so. Once
-the shell is in, `./install.sh --gui` opens the window for add-ons, the login theme and rebuilds.
+the installer first puts in `quickshell-git` from the `errornointernet/quickshell` COPR and the
+Material Symbols icon font, then opens the window. Over ssh, or with no Wayland session, a first
+install runs in the terminal and says so. Once the shell is in, `./install.sh --gui` opens the window
+for add-ons, the login screen and rebuilds.
 
 | Flag | What it does |
 |---|---|
 | `--with keybinds` | These dotfiles, through `caelestia install` (what it replaces in `~/.config` is backed up to `~/.local/state/caelestia/backups` first) |
-| `--components zen,obsidian` | Which optional parts of the dotfiles to add (`all`, or `''` for none) |
-| `--with login-screen` | sddm and the [login theme](https://github.com/xrejenx/Renz-dots/tree/main/plugins), in your colours |
-| `--with wormhole` | AstraSuite's Material 3 desktop portals, built into `~/.local` |
-| `--apps atlas,firefox` | Ordinary apps to install along with the shell (`--list-apps` for the list, `''` for none) |
+| `--with login-screen` | sddm and the [login theme](plugins/sddm/README.md), in your colours |
+| `--sddm-wayland`, `--sddm-x11` | Run the login screen on Wayland (the default) or on X11 |
+| `--sddm-output DP-1` | The display the login screen is shown on, one of the connected ones. Without it, the display chosen before is kept, or whichever sddm picks itself when none was |
+| `--portals gtk`, `--portals wormhole` | The file chooser and portals: GTK's (the default), or Wormhole's Material 3 ones, built into `~/.local` |
+| `--with all`, `--without login-screen` | Every add-on, or drop one again (`--list-addons` for the list) |
 | `--features ocr,fonts` | Only these optional dependency groups (`--list-features` for the list, `''` for none) |
+| `--apps nautilus,kitty` | Ordinary apps to install along with the shell (`--list-apps` for the list, `all`, or `''` for none); one file manager and one terminal at most |
+| `--components spotify,discord` | Which optional parts of the dotfiles to add (`all`, or `''` for none) |
+| `--cli-editor micro` | The one CLI editor that is installed: `nvim`, `vim`, `micro` or `nano` |
 | `--install-deps false` | Skip the dependencies, if you already have them |
 | `--repo-only` | Skip AUR packages, and on Fedora the source builds (caelestia-lib and the cli are still built) |
-| `--shell-dir DIR` | Keep the shell's checkout somewhere other than `~/novae` |
+| `--modules 'plugin;shell'` | Build only these parts of the shell, `plugin` and `shell`, instead of all of it |
+| `--shell-dir DIR` | Build the shell from a checkout elsewhere. In a clone of this repository the shell is `shell/`, right here, so this is only for an install from a copy of the dotfiles alone (the default then is `~/novae`) |
+| `--gui`, `--terminal` | Always the window, or always the terminal |
 | `-y` | Ask nothing and stay in the terminal: every choice as it starts out, and yes to every question |
+| `--no-ping` | Skip the one anonymous install count the installer sends per machine |
 
-Every question comes first, then the rest runs on its own: sudo is asked for once and kept fresh,
-and pacman, the AUR helper and `caelestia install` take the answers already given. One of the
-questions is whether to send an anonymous install count; `--no-ping` skips it. Where the install is what
-puts in NetworkManager or bluez, it also switches their services on, unless something else already runs
-the network.
+Every question comes first, then the rest runs on its own: the password is asked for once, at the
+start, and kept fresh, and pacman, the AUR helper and `caelestia install` take the answers already
+given. One of the questions is whether to send the anonymous install count; `--no-ping` skips it.
+Where the install is what puts in NetworkManager or bluez, it also switches their services on,
+unless something else already runs the network.
 
-Atlas comes from the AUR as `astra-atlas`, and is built from its release into `/usr/local` on Fedora. It
-goes on `Super + E`, the shell's own folder buttons and as the app that opens folders, each only where you
-have not chosen something else.
+Atlas goes on `Super + E`, the shell's own folder buttons and as the app that opens folders, each
+only where you have not chosen something else.
 
 **Fedora (45+)** uses the same commands. The installer enables the
 [`errornointernet/quickshell`](https://copr.fedorainfracloud.org/coprs/errornointernet/quickshell/) COPR for
@@ -115,30 +165,44 @@ the Material Symbols font, so those are built from source: the libraries and rec
 into `/usr/local`, and the font into `/usr/local/share/fonts`. caelestia-lib and the cli are built into
 `/usr` as they are on Arch, and the old Python cli's venv at `/opt/caelestia-cli` is removed if it is
 there. `caelestia install` skips package installs off Arch and only puts the configs in place, so the
-packages a component needs (zen, obsidian and so on) are yours to install there.
+packages a component needs (spotify, discord and so on) are yours to install there.
 
 ### What gets installed
 
-[`manifest.toml`](/manifest.toml) lists every component, in groups: its packages (installed on Arch
+[`manifest.toml`](manifest.toml) lists every component, in groups: its packages (installed on Arch
 only) and the files it puts in place. The installer asks which of the optional ones you want, and
-`caelestia edit` changes the choice later; it is kept in `~/.config/caelestia/dots.json`. Besides
-upstream's, these follow the shell's colours, repainted after every scheme or wallpaper change by
-`~/.config/caelestia/theme-hooks.sh` (added to `theme.postHook` in `~/.config/caelestia/config.json`,
-after any hook you already have there):
+`caelestia edit` changes the choice later; it is kept in `~/.config/caelestia/dots.json`.
 
-| Component | Default | What it themes |
+| Group | On by default | Components |
 |---|---|---|
-| `fastfetch` | yes | fastfetch, plus `caelestia-fetch`, an animated galaxy beside it |
-| `browsers` | yes | Firefox and Zen: the toolbar, tabs and new tab page in every profile |
-| `obsidian` | no | A `novae` theme in every Obsidian vault |
-| `youtube-music` | no | A `caelestia.css` theme for YouTube Music (pick it in its settings) |
+| AUR helper | paru (yay when that is the one already installed) | The helper `caelestia install` builds its packages with |
+| Desktop | all | The Hyprland config and session, the keyring, NetworkManager, Bluetooth, PipeWire with its volume control, the clipboard tools, the fonts and a set of command-line tools |
+| Terminal | fish with starship and fastfetch; the terminal and the CLI editor are picked on the installer's Apps and Dotfiles extras pages | The fish config, Foot's config, the prompt, fastfetch with `caelestia-fetch` beside it, and the CLI editor's config |
+| Themes | all | The GTK and Qt themes and icon theme, the browser colours, and `theme-hooks`, below |
+| Editors | none | VSCodium, its settings and an extension that follows your colours |
+| Extras | none | Spotify with Spicetify, Discord (Equibop), Todoist, uwsm and Sung |
+
+Upstream's themes aside, these follow the shell's colours, repainted after every scheme or wallpaper
+change by `~/.config/caelestia/theme-hooks.sh` (added to `theme.postHook` in
+`~/.config/caelestia/config.json`, after any hook you already have there):
+
+| Component | What it themes |
+|---|---|
+| `fastfetch` | fastfetch, plus `caelestia-fetch`, an animated galaxy beside it |
+| `browsers` | Firefox and Zen: a colour layer in every profile's `chrome/` folder |
 
 ## Updating
 
-The shell updates itself from *Settings → Updates*, which pulls, rebuilds and restarts it from its
-checkout. For the dotfiles, use `caelestia update`, which updates the system and reapplies them.
-caelestia-lib and the cli are built from their checkouts in `~/.local/share/novae`; rerunning
-`./install-deps.sh` brings them up to date and rebuilds them.
+The shell updates itself from *Settings → Updates*, which pulls the whole checkout, rebuilds and
+reinstalls the lib, the cli and the shell from it, and restarts the shell. Uncommitted changes are
+stashed while it builds and put back afterwards.
+
+For the dotfiles, use `caelestia update`, which pulls them and reapplies them. It does not upgrade
+the system; pass `--system` to upgrade the system's packages in the same run. The installer itself
+never upgrades the system either: it installs only what is missing.
+
+To build by hand instead, run `./install-deps.sh` (the lib and the cli) and then `./install.sh`
+(the shell), or see [shell/README.md](shell/README.md) for building the shell alone.
 
 ## Configuring
 
@@ -183,13 +247,20 @@ You can read more about configuring Hyprland on their [wiki](https://wiki.hypr.l
 
 ### Additional configuration
 
-Novae is a multifaceted ecosystem comprising the dotfiles (this repo), the [shell][shell-repo], and the [CLI][cli-repo].
-The shell’s configuration is managed by `~/.config/caelestia/shell.json`, which modifies the shell’s behavior.
-The CLI config file (`~/.config/caelestia/config.json`) lets you adjust the CLI’s theming, default apps, paths and
+The shell's configuration is managed by `~/.config/caelestia/shell.json`, which modifies the shell's behavior.
+The CLI config file (`~/.config/caelestia/config.json`) lets you adjust the CLI's theming, default apps, paths and
 handling of special workspaces (`toggles`). The CLI used to read `~/.config/caelestia/cli.json`; the first
 `caelestia update` after moving to the new CLI copies its settings into `config.json`, leaving any key
 `config.json` already has as it is.
-You can find more information on configuring the shell and the CLI in their respective repos.
+You can find more information on configuring the shell and the CLI in [shell/README.md](shell/README.md) and
+[cli/README.md](cli/README.md).
+
+## The login screen
+
+The SDDM login screen is a theme in the shell's colours, with Wi-Fi, battery and a power menu, kept in
+step with your scheme and wallpaper by the shell. The installer sets it up with
+`./install.sh --with login-screen`; [plugins/sddm/README.md](plugins/sddm/README.md) has what it
+writes, how to choose the screen it shows on, and how to install or update it by hand.
 
 ## Default keybinds
 
@@ -271,6 +342,8 @@ You can find more information on configuring the shell and the CLI in their resp
 | `Super + M`             | Toggle music workspace          |
 | `Super + D`             | Toggle communication workspace  |
 | `Super + R`             | Toggle todo workspace           |
+
+The system monitor workspace runs `top` in the terminal.
 
 ---
 
@@ -367,5 +440,19 @@ overview and the notification popout. All the keys above can be changed on the K
 | `Ctrl + Super + Alt + R`   | Restart shell |
 | `Ctrl + Super + Shift + R` | Kill shell    |
 
-[shell-repo]: https://github.com/xrejenx/Renz-dots/tree/main/shell
-[cli-repo]: https://github.com/xrejenx/Renz-dots/tree/main/cli
+## Credits and licence
+
+Renz-dots is GPL-3.0, like everything it descends from. The licence is in [LICENSE](LICENSE).
+
+- **[caelestia-dots/caelestia](https://github.com/caelestia-dots/caelestia)** and
+  **[caelestia-dots/shell](https://github.com/caelestia-dots/shell)** — the dotfiles, the cli, the
+  library and the shell itself, by [@soramanew](https://github.com/soramanew) and the upstream
+  contributors. Everything here is their work first.
+- **[novae-dots](https://github.com/novae-dots)** — the fork these dotfiles, this shell and its
+  add-ons were made in, by its maintainers and contributors; Renz-dots is that fork gathered into
+  one repository.
+- **[AstraSuite/Atlas](https://github.com/AstraSuite/Atlas)** and
+  **[AstraSuite/Wormhole](https://github.com/AstraSuite/Wormhole)** — the file manager these dotfiles
+  recommend and the Material 3 desktop portals the installer can build.
+
+The shell's own credits, feature by feature, are in [shell/README.md](shell/README.md#credits).
