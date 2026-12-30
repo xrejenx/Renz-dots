@@ -6,8 +6,8 @@ using Qt::StringLiterals::operator""_s;
 
 namespace {
 
-parser::Option<Args> noUpgrade() {
-    return parser::flag(&Args::noUpgrade, {}, u"no-upgrade"_s, u"do not upgrade system packages"_s);
+parser::Option<Args> system() {
+    return parser::flag(&Args::upgrade, u'S', u"system"_s, u"also upgrade system packages"_s);
 }
 
 parser::Option<Args> noConfirm() {
@@ -25,7 +25,7 @@ parser::NodePtr installNode() {
             parser::value(&Args::branch, {}, u"branch"_s, u"NAME"_s, u"use a custom dots branch"_s),
             parser::value(&Args::config, {}, u"config"_s, u"FILE"_s, u"a JSON file with the config to install"_s),
             parser::flag(&Args::noBackup, {}, u"no-backup"_s, u"do not back up the files to overwrite"_s),
-            noUpgrade(),
+            system(),
             noConfirm(),
         },
         .run =
@@ -42,7 +42,7 @@ parser::NodePtr updateNode() {
         .options = {
             parser::value(&Args::source, {}, u"source"_s, u"URL"_s, u"move to another dots source"_s),
             parser::value(&Args::branch, {}, u"branch"_s, u"NAME"_s, u"move to another dots branch"_s),
-            noUpgrade(),
+            system(),
             noConfirm(),
         },
         .run =

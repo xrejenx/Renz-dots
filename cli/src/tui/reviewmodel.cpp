@@ -92,7 +92,7 @@ ReviewModel::ReviewModel(ReviewInput input)
               return QFileInfo::exists(file);
           }))
     , m_backup(m_offersBackup)
-    , m_upgrade(offersUpgrade()) {}
+    , m_upgrade(m_input.upgradeRequested && offersUpgrade()) {}
 
 QList<ReviewSection> ReviewModel::sections() const {
     using Kind = ReviewSection::Kind;
